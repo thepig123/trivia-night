@@ -745,3 +745,13 @@ summary { cursor: pointer; padding: 8px 0; }
 .statistics-highlights small, .statistics-highlights strong, .statistics-highlights span { display: block; }
 .statistics-highlights small { font-size: .65rem; color: #b8a98d; }
 .statistics-highlights strong { color: var(--yellow); margin-top: 6px; }
+
+/* Direct question review keeps edit/duplicate available below the choices. */
+.bank-quick-review {display:flex;gap:6px;margin-bottom:8px;}
+.bank-quick-review button {white-space:nowrap;}
+.bank-review-pick {background:#164f43;color:#a4ffe0;border-color:#3eac88;}
+.bank-review-reject {background:#58282e;color:#ffd1d5;border-color:#bd6570;}
+.bank-quick-review button[aria-pressed="true"] {box-shadow:inset 0 0 0 2px currentColor;}
+.bank-review-answer {margin-top:10px;font-size:.8rem;}
+.bank-review-answer summary {cursor:pointer;}
+.bank-review-answer p {margin:8px 0;white-space:pre-wrap;}

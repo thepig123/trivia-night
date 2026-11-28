@@ -551,3 +551,9 @@ added IDs in the current pack. Existing questions keep their pack membership.
 Full-bank imports retain their existing pack-import behavior. Import review
 still lists added and changed IDs before saving. Keep photos and private Gutta
 content in the private bank and uploaded media rather than the public repository.
+
+For fast row-by-row review, use **PICK** or **REJECT** beside **Rediger** and
+**Dupliser**. Each choice saves immediately. PICK also includes the question in
+the active evening pack; REJECT excludes it from new games without deleting it.
+Neither action changes readiness: unfinished questions still need **Klar**.
+Expand **Vis fasit og notater** to review the answer without opening the editor.
