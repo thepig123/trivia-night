@@ -105,3 +105,14 @@ test("playoff question selection is capped at five and cannot overlap the grand 
     pack.playoffQuestionIds=Array(6).fill("FIXTURE");assert.throws(()=>validateBank(bank),/maks fem/);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+
+import {readyProblems} from "./bank.js";
+import moviePack from "./data/movie-pack.json" with {type:"json"};
+test("bundled movie pack has ten complete progressive questions and safe media paths",()=>{
+  const questions=moviePack.questions;
+  const bank=validateBank({version:1,revision:1,questions,packs:[{id:"movies",name:"Movies",questionIds:questions.map(q=>q.id)}],activePackId:"movies"});
+  assert.equal(bank.questions.length,10);assert.equal(new Set(bank.questions.map(q=>q.answer)).size,10);
+  for(const q of bank.questions){assert.deepEqual(readyProblems(q),[]);assert.equal(q.progressiveImage,true);assert.equal(q.media?.effect,"pixelated");assert.equal(q.selection,"UNREVIEWED");}
+  const bad=structuredClone(bank);bad.questions[0].media!.url="/question-packs/gjett-filmen/../secrets.jpg";assert.throws(()=>validateBank(bad),/Medier/);
+});

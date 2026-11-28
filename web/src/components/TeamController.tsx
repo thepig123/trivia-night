@@ -1,4 +1,5 @@
 import React from "react";
+import {isMovieGuess} from "../types";
 import {buzzTime} from "./StatisticsPanel";
 import PauseOverlay from "./PauseOverlay";
 import PlayoffSummary from "./PlayoffSummary";
@@ -94,6 +95,7 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
         </>
       )}
 
+      {isMovieGuess(publicState?.activeQuestionPublic?.category)&&<p>Bildetrinn {publicState.imageRevealStage+1}/4 · {publicState.activeQuestionPublic.points} poeng{iAmLocked?" · Ny sjanse ved neste avsløring":""}</p>}
       <div style={{ opacity: 0.55, fontSize: "0.8rem", marginTop: 16, textTransform: "uppercase", letterSpacing: "0.06em" }}>
         {publicState?.paused ? "Spillet er satt på pause" : phaseLabel(phase)}
       </div>

@@ -573,3 +573,43 @@ test("feedback reports actual point deductions, correct answers and qualificatio
   const qualifier=activeGame();qualifier.team.score=20000;qualifier.game.startReading();qualifier.game.openBuzzers();qualifier.game.registerBuzz(qualifier.team.id);qualifier.game.markCorrect(qualifier.team.id);
   assert.equal(qualifier.game.feedback?.kind,"qualified");
 });
+
+
+function movieGame() {
+  const pool:Question[]=Array.from({length:20},(_,i)=>({id:`PIX${i}`,category:"Gjett filmen",tier:"T1",prompt:"Hvilken film?",answer:"A",acceptedAlternatives:[],status:"unused",mode:"buzzer",progressiveImage:true,media:{type:"image",url:"/question-packs/gjett-filmen/frame-01.jpg",effect:"pixelated"}}));
+  const game=new BaseGameEngine("PIXEL",pool);const a=game.addTeam("Alpha"),b=game.addTeam("Beta");game.activateCurrentNode();return {game,a,b,pool};
+}
+test("movie image rewards decrease with each reveal and the awarded score matches the public reward",()=>{
+  for(let stage=0;stage<4;stage++){
+    const {game,a}=movieGame();game.startReading();for(let i=0;i<stage;i++)game.advanceImage();
+    const reward=[1000,800,600,400][stage];assert.equal(game.toPublicState().activeQuestionPublic!.points,reward);
+    game.openBuzzers();game.registerBuzz(a.id);game.markCorrect(a.id);
+    assert.equal(a.score,reward);assert.equal(game.feedback?.points,reward);assert.equal(game.toPublicState().revealedQuestion?.media?.url,"/question-packs/gjett-filmen/frame-01.jpg");
+  }
+});
+test("wrong movie guesses cost no points; all teams can retry only after the next reveal",()=>{
+  const {game,a,b}=movieGame();a.score=2000;b.score=1000;game.startReading();game.openBuzzers();
+  game.registerBuzz(a.id);game.markWrong(a.id);assert.equal(game.registerBuzz(a.id),false);
+  assert.equal(game.toPublicState().activeQuestionPublic!.points,1000);assert.equal(a.score,2000);
+  game.registerBuzz(b.id);game.markWrong(b.id);assert.equal(b.score,1000);assert.equal(game.phase,"buzzing");assert.ok(game.activeQuestion);assert.equal(game.toHostState().statistics.completedQuestions,0);
+  assert.equal(game.registerBuzz(a.id),false);game.advanceImage();assert.deepEqual(game.lockedOutTeamIds,[]);
+  assert.equal(game.toPublicState().activeQuestionPublic!.points,800);assert.equal(game.registerBuzz(a.id),true);game.markCorrect(a.id);assert.equal(a.score,2800);
+  assert.equal(game.toHostState().statistics.completedQuestions,1);
+});
+test("movie reveal supports pause, undo and recovery without dropping lockouts or stage",()=>{
+  const {game,a}=movieGame();game.startReading();game.openBuzzers();game.registerBuzz(a.id);game.markWrong(a.id);game.advanceImage();
+  game.undo();assert.equal(game.imageRevealStage,0);assert.ok(game.lockedOutTeamIds.includes(a.id));game.advanceImage();assert.equal(game.imageRevealStage,0);
+  game.resume();game.advanceImage();assert.equal(game.imageRevealStage,1);assert.deepEqual(game.lockedOutTeamIds,[]);
+  const restored=BaseGameEngine.restore(game.exportState());assert.equal(restored.imageRevealStage,1);assert.equal(restored.toPublicState().activeQuestionPublic!.points,800);
+});
+test("movie stage timeout waits for a reveal; final stage timeout resolves normally",()=>{
+  const {game,a}=movieGame();game.startReading();game.openBuzzers();game.tick(game.toPublicState().questionClock.deadline!+1);
+  assert.equal(game.phase,"buzzing");assert.equal(game.registerBuzz(a.id),false);assert.ok(game.activeQuestion);assert.equal(game.toHostState().statistics.completedQuestions,0);
+  game.advanceImage();assert.equal(game.registerBuzz(a.id),true);game.markWrong(a.id);
+  // Advance while no one is currently answering; at the last stage normal expiry applies.
+  game.advanceImage();game.advanceImage();game.tick(game.toPublicState().questionClock.deadline!+1);
+  assert.equal(game.phase,"dead_question");assert.equal(game.toHostState().statistics.completedQuestions,1);
+});
+test("movie category is available at every route difficulty without changing Gutta points",()=>{
+  const {pool}=movieGame();for(const tier of ["T1","T2","T3","T4","T5"] as const)assert.equal(routeOptions(tier,pool).category,"Gjett filmen");
+});

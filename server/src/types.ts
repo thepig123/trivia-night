@@ -16,7 +16,11 @@ export const TIER_POINTS: Record<Tier, number> = {
 export function isGutta(category: string | null | undefined): boolean {
   return category?.trim().toLocaleLowerCase("nb-NO") === "gutta";
 }
-export function questionPoints(question: {category?: string | null; tier?: Tier | null}): number {
+export function isMovieGuess(category: string | null | undefined): boolean {
+  return category?.trim().toLocaleLowerCase("nb-NO") === "gjett filmen";
+}
+export function questionPoints(question: {category?: string | null; tier?: Tier | null}, imageRevealStage = 0): number {
+  if(isMovieGuess(question.category))return [1000,800,600,400][Math.max(0,Math.min(3,Math.floor(imageRevealStage)))]!;
   return isGutta(question.category) ? 500 : question.tier ? TIER_POINTS[question.tier] : 0;
 }
 

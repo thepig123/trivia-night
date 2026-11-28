@@ -1,3 +1,4 @@
+import ProgressiveImage from "../components/ProgressiveImage";
 import {StatisticsHighlights} from "../components/StatisticsPanel";
 import WelcomeLobby from "../components/WelcomeLobby";
 import PauseOverlay from "../components/PauseOverlay";
@@ -100,7 +101,7 @@ function QuestionContent({ question, paused, imageRevealStage }: { question: Pub
     <div className="tv-question__content">
       {question.prompt && <p>{question.prompt}</p>}
       {media?.type === "audio" && media.url && <audio ref={audio} className="tv-question__audio" src={media.url} autoPlay controls />}
-      {media?.type === "image" && media.url && <img className={`tv-question__image tv-question__image--${media.effect ?? "none"}`} style={question.progressiveImage ? {filter:`blur(${[18,10,4,0][imageRevealStage]??0}px)`,transition:"filter .6s ease"} : undefined} src={media.url} alt="Visuell ledetråd" />}
+      {media?.type === "image" && media.url && (question.progressiveImage ? <ProgressiveImage className="tv-question__image" src={media.url} stage={imageRevealStage} pixelated={media.effect==="pixelated"}/> : <img className={`tv-question__image tv-question__image--${media.effect ?? "none"}`} src={media.url} alt="Visuell ledetråd" />)}
       {media?.type === "video" && media.url && <video ref={video} className="tv-question__video" src={media.url} autoPlay controls />}
       {media && !media.url && <div className="tv-question__placeholder">MEDIEPLASSHOLDER</div>}
     </div>

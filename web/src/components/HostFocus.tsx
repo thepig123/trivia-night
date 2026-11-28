@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import {isMovieGuess, questionPoints} from "../types";
 import type { HostGameState, ClientMessage } from "../types";
 
 export default function HostFocus({state, connected, send}: {state:HostGameState; connected:boolean; send:(message:ClientMessage)=>void}) {
@@ -14,6 +15,7 @@ export default function HostFocus({state, connected, send}: {state:HostGameState
   return <section className="card host-focus" aria-label="Neste handling">
     <div className="host-focus__meta"><span>{state.eventMode ? "SPILLKVELD" : "ØVING"}</span><span>{minutes} min siden start · {state.questionsPlayed} avsluttede spørsmål{state.questionsPlayed>0 && state.startedAt ? ` · ca. ${Math.round((now-state.startedAt!)/1000/state.questionsPlayed)} sek/spørsmål inkl. pauser` : ""}</span></div>
     <h2>{!connected ? "Venter på forbindelse" : state.paused ? "Spillet er satt på pause" : phase === "route_choice" ? `${controller?.name ?? "Verten"} velger rute` : phase === "adjudicating" ? `${responder?.name ?? "Laget"} svarer` : phase === "buzzing" ? privateRound ? "Venter på lagenes svar" : "Buzzerne er åpne" : phase === "ended" ? "Kvelden er avgjort!" : phase === "qualification" ? "Avgjør omspillet nedenfor" : phase === "reading" ? "Les spørsmålet – åpne svar når dere er klare" : phase === "resolved" ? state.phase === "playoff" ? "Kvalifisering · neste spørsmål / neste runde" : "Klar for neste finalespørsmål" : "Klar for neste spørsmål"}</h2>
+    {isMovieGuess(state.activeQuestion?.category)&&<p>Bildetrinn {state.imageRevealStage+1}/4 · {state.phase==="playoff"?1:questionPoints(state.activeQuestion!,state.imageRevealStage)} poeng. Feil svar låser laget til neste avsløring, uten poengtrekk.</p>}
     <div className="control-row">
       {state.paused ? <button className="btn teal" disabled={!connected} onClick={()=>rc("host:resume")}>Fortsett spillet</button> : <>
         {["lobby","map","ready"].includes(phase) && <button className="btn teal" disabled={disabled || (phase==="lobby" && state.teams.filter(t=>t.connected).length<2)} onClick={()=>rc("host:start_reading")}>{phase==="lobby" ? "Start første spørsmål" : "Les neste spørsmål"}</button>}

@@ -15,7 +15,7 @@ import type {
   Tier,
   QuestionClock,
 } from "./types.js";
-import { questionPoints, isGutta, numericAnswer } from "./types.js";
+import { questionPoints, isGutta, isMovieGuess, numericAnswer } from "./types.js";
 import { generateRouteMap, legalNextNodeIds, chooseRoute, markNodeCompleted, refreshRouteOptions } from "./map.js";
 import { summarizeStats } from "./statistics.js";
 import { TEAM_COLORS } from "./palette.js";
@@ -191,6 +191,10 @@ export class GameEngine {
       if(["private_choice","friend_group","closest"].includes(this.activeQuestion?.mode??"")) this.revealFriendAnswers();
       else {
         this.checkpoint("spørsmålstiden løp ut");
+        if(this.canRevealMovieStage()) {
+          this.lockedOutTeamIds=this.teams.filter(t=>this.eligible(t)).map(t=>t.id);this.buzzOrder=[];
+          this.setQuestionPhase("buzzing");this.stopClock();this.log("Tiden for bildetrinnet er ute. Avslør mer for en ny sjanse.");return true;
+        }
         this.completeStats();
         this.completedQuestion=this.activeQuestion;
         if(this.phase==="final")this.resolveFinalQuestion();else if(this.phase==="playoff")this.resolvePlayoffQuestion();else this.setQuestionPhase("dead_question");
@@ -328,7 +332,7 @@ export class GameEngine {
   }
 
   private pickQuestion(tier: Tier, category: string | null): Question | undefined {
-    const gutta = isGutta(category) ? this.routePool().filter(q=>q.status === "unused" && isGutta(q.category)) : [];
+    const gutta = isGutta(category) || isMovieGuess(category) ? this.routePool().filter(q=>q.status === "unused" && q.category===category) : [];
     if(gutta.length)return gutta[Math.floor(Math.random()*gutta.length)];
     const exact = this.routePool().filter(
       (q) => q.status === "unused" && q.tier === tier && q.category === category,
@@ -432,8 +436,8 @@ export class GameEngine {
     }
     if (this.phase === "final") {
       const team = this.teams.find(t => t.id === teamId)!;
-      this.award(team, questionPoints(this.activeQuestion!));
-      this.announce("correct",[team.id],"Riktig!",questionPoints(this.activeQuestion!));
+      this.award(team, questionPoints(this.activeQuestion!,this.imageRevealStage));
+      this.announce("correct",[team.id],"Riktig!",questionPoints(this.activeQuestion!,this.imageRevealStage));
       this.log(`${team.name} svarte riktig i finalen.`);
       this.resolveFinalQuestion();
       this.revealQuestion();
@@ -444,9 +448,10 @@ export class GameEngine {
     const team = this.teams.find((t) => t.id === teamId);
     if (!node || !team || node.tier === null) return;
 
-    team.score += questionPoints(node);
-    this.announce("correct",[team.id],"Riktig!",questionPoints(node));
-    this.log(`${team.name} svarte riktig (+${questionPoints(node)}). Poeng: ${team.score}.`);
+    const points=questionPoints(this.activeQuestion!,this.imageRevealStage);
+    team.score += points;
+    this.announce("correct",[team.id],"Riktig!",points);
+    this.log(`${team.name} svarte riktig (+${points}). Poeng: ${team.score}.`);
     this.map = markNodeCompleted(this.map, node.id);
     this.controllingTeamId = team.id;
     this.buzzOrder = [];
@@ -484,9 +489,9 @@ export class GameEngine {
     this.judgeAttempt(teamId,false);
     this.stopClock();
     const team = this.teams.find(team => team.id === teamId)!;
-    const points = questionPoints(this.activeQuestion!);
+    const points = questionPoints(this.activeQuestion!,this.imageRevealStage);
     const before = this.phase === "final" ? this.finalState!.scores[team.id] : this.phase === "playoff" ? this.playoffState!.scores[team.id] : team.score;
-    this.award(team, -points);
+    this.award(team, isMovieGuess(this.activeQuestion?.category) ? 0 : -points);
     this.lockedOutTeamIds.push(teamId);
     const after = this.phase === "final" ? this.finalState!.scores[team.id] : this.phase === "playoff" ? this.playoffState!.scores[team.id] : team.score;
     this.announce("wrong",[team.id],"Feil svar",after-before);
@@ -503,6 +508,9 @@ export class GameEngine {
       this.clock.questionRemainingMs=Math.max(5000,this.clock.questionRemainingMs);
       this.buzzWindowStartedAt=Date.now();
       this.armClock("question",this.clock.questionRemainingMs);
+    } else if(this.canRevealMovieStage()) {
+      this.setQuestionPhase("buzzing");
+      this.log("Alle lag har gjettet i dette bildetrinnet. Avslør mer av bildet for å åpne buzzerne igjen.");
     } else {
       this.completeStats();
       // Nobody left to answer — question is dead, host must skip.
@@ -623,7 +631,7 @@ export class GameEngine {
       this.resolvePlayoffQuestion();this.revealQuestion();return;
     }
     if (this.phase === "final") {
-      for (const team of correct) this.award(team, questionPoints(this.activeQuestion!));
+      for (const team of correct) this.award(team, questionPoints(this.activeQuestion!,this.imageRevealStage));
       this.resolveFinalQuestion(); this.revealQuestion();
       if (this.finalState!.suddenDeath && correct.length === 1) this.endFinal();
       return;
@@ -645,10 +653,22 @@ export class GameEngine {
     }
   }
 
+  private canRevealMovieStage() {
+    return !!this.activeQuestion?.progressiveImage && isMovieGuess(this.activeQuestion.category) && this.imageRevealStage<3;
+  }
+
   advanceImage() {
     if (this.paused || !this.activeQuestion?.progressiveImage || !["reading","buzzing"].includes(this.questionPhase()) || this.imageRevealStage>=3) return;
     this.checkpoint("avslørte mer av bildet");
     this.imageRevealStage++;
+    if(isMovieGuess(this.activeQuestion.category)) {
+      this.buzzOrder=[];this.lockedOutTeamIds=[];
+      if(this.questionPhase()==="buzzing") {
+        this.freezeBuzzWindow();this.buzzWindowStartedAt=Date.now();
+        this.clock.questionRemainingMs=this.duration();this.armClock("question",this.duration());
+      }
+      this.log(`Bildetrinn ${this.imageRevealStage+1}/4. Alle lag kan svare igjen. Verdi: ${this.phase==="playoff"?1:questionPoints(this.activeQuestion,this.imageRevealStage)} poeng.`);
+    }
   }
 
   revealQuestion() {
@@ -924,7 +944,7 @@ export class GameEngine {
       map: this.map,
       activeNodeId: this.activeNodeId,
       activeQuestionPublic: this.activeQuestion && (node?.tier || this.phase === "final" || this.phase === "playoff")
-        ? { id:this.activeQuestion.id, category:this.activeQuestion.category, tier:this.activeQuestion.tier, points:this.phase === "playoff" ? 1 : questionPoints(this.activeQuestion), prompt:this.activeQuestion.prompt, mode:this.activeQuestion.mode ?? "buzzer", choices:this.activeQuestion.choices, progressiveImage:this.activeQuestion.progressiveImage, media:this.activeQuestion.media }
+        ? { id:this.activeQuestion.id, category:this.activeQuestion.category, tier:this.activeQuestion.tier, points:this.phase === "playoff" ? 1 : questionPoints(this.activeQuestion,this.imageRevealStage), prompt:this.activeQuestion.prompt, mode:this.activeQuestion.mode ?? "buzzer", choices:this.activeQuestion.choices, progressiveImage:this.activeQuestion.progressiveImage, media:this.activeQuestion.media }
         : null,
       buzzOrder: this.buzzOrder.map((b) => ({ teamId: b.teamId })),
       lockedOutTeamIds: this.lockedOutTeamIds,

@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "FILM-PIXEL-001",
+      "category": "Gjett filmen",
+      "subcategory": "Kjente filmscener",
+      "tier": "T1",
+      "prompt": "Hvilken film er denne scenen fra?",
+      "answer": "Alien",
+      "acceptedAlternatives": [],
+      "hostNote": "Fire bildetrinn: 1000 → 800 → 600 → 400 poeng. Feil gir ingen trekk, men laget er låst til neste avsløring. Vert: la andre lag prøve før du avslører mer. Originalfilmen er fasit; bestem på forhånd om filmserien alene godtas.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "progressive_image",
+      "progressiveImage": true,
+      "selection": "UNREVIEWED",
+      "readiness": "ready",
+      "media": {
+        "type": "image",
+        "url": "/question-packs/gjett-filmen/frame-01.jpg",
+        "effect": "pixelated"
+      },
+      "source": "FILMGRAB – filmstill",
+      "sourceUrl": "https://film-grab.com/2013/07/24/alien/",
+      "assetBrief": "Bildet er inkludert. Pikselering skjer i spillet; siste trinn og fasit viser originalen.",
+      "notes": "Gjennomgå bildet i TV-forhåndsvisningen og velg PICK for å inkludere det i nye spill.",
+      "originalFormat": "Progressivt bilde"
+    },
+    {
+      "id": "FILM-PIXEL-002",
+      "category": "Gjett filmen",
+      "subcategory": "Kjente filmscener",
+      "tier": "T1",
+      "prompt": "Hvilken film er denne scenen fra?",
+      "answer": "Back to the Future",
+      "acceptedAlternatives": [
+        "Tilbake til fremtiden",
+        "Back To The Future Part I"
+      ],
+      "hostNote": "Fire bildetrinn: 1000 → 800 → 600 → 400 poeng. Feil gir ingen trekk, men laget er låst til neste avsløring. Vert: la andre lag prøve før du avslører mer. Originalfilmen er fasit; bestem på forhånd om filmserien alene godtas.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "progressive_image",
+      "progressiveImage": true,
+      "selection": "UNREVIEWED",
+      "readiness": "ready",
+      "media": {
+        "type": "image",
+        "url": "/question-packs/gjett-filmen/frame-02.jpg",
+        "effect": "pixelated"
+      },
+      "source": "FILMGRAB – filmstill",
+      "sourceUrl": "https://film-grab.com/2015/10/20/back-to-the-future/",
+      "assetBrief": "Bildet er inkludert. Pikselering skjer i spillet; siste trinn og fasit viser originalen.",
+      "notes": "Gjennomgå bildet i TV-forhåndsvisningen og velg PICK for å inkludere det i nye spill.",
+      "originalFormat": "Progressivt bilde"
+    },
+    {
+      "id": "FILM-PIXEL-003",
+      "category": "Gjett filmen",
+      "subcategory": "Kjente filmscener",
+      "tier": "T1",
+      "prompt": "Hvilken film er denne scenen fra?",
+      "answer": "Inception",
+      "acceptedAlternatives": [],
+      "hostNote": "Fire bildetrinn: 1000 → 800 → 600 → 400 poeng. Feil gir ingen trekk, men laget er låst til neste avsløring. Vert: la andre lag prøve før du avslører mer. Originalfilmen er fasit; bestem på forhånd om filmserien alene godtas.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "progressive_image",
+      "progressiveImage": true,
+      "selection": "UNREVIEWED",
+      "readiness": "ready",
+      "media": {
+        "type": "image",
+        "url": "/question-packs/gjett-filmen/frame-03.jpg",
+        "effect": "pixelated"
+      },
+      "source": "FILMGRAB – filmstill",
+      "sourceUrl": "https://film-grab.com/2012/11/23/inception/",
+      "assetBrief": "Bildet er inkludert. Pikselering skjer i spillet; siste trinn og fasit viser originalen.",
+      "notes": "Gjennomgå bildet i TV-forhåndsvisningen og velg PICK for å inkludere det i nye spill.",
+      "originalFormat": "Progressivt bilde"
+    },
+    {
+      "id": "FILM-PIXEL-004",
+      "category": "Gjett filmen",
+      "subcategory": "Kjente filmscener",
+      "tier": "T1",
+      "prompt": "Hvilken film er denne scenen fra?",
+      "answer": "Jurassic Park",
+      "acceptedAlternatives": [],
+      "hostNote": "Fire bildetrinn: 1000 → 800 → 600 → 400 poeng. Feil gir ingen trekk, men laget er låst til neste avsløring. Vert: la andre lag prøve før du avslører mer. Originalfilmen er fasit; bestem på forhånd om filmserien alene godtas.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "progressive_image",
+      "progressiveImage": true,
+      "selection": "UNREVIEWED",
+      "readiness": "ready",
+      "media": {
+        "type": "image",
+        "url": "/question-packs/gjett-filmen/frame-04.jpg",
+        "effect": "pixelated"
+      },
+      "source": "FILMGRAB – filmstill",
+      "sourceUrl": "https://film-grab.com/2015/05/11/jurassic-park/",
+      "assetBrief": "Bildet er inkludert. Pikselering skjer i spillet; siste trinn og fasit viser originalen.",
+      "notes": "Gjennomgå bildet i TV-forhåndsvisningen og velg PICK for å inkludere det i nye spill.",
+      "originalFormat": "Progressivt bilde"
+    },
+    {
+      "id": "FILM-PIXEL-005",
+      "category": "Gjett filmen",
+      "subcategory": "Kjente filmscener",
+      "tier": "T1",
+      "prompt": "Hvilken film er denne scenen fra?",
+      "answer": "Pulp Fiction",
+      "acceptedAlternatives": [],
+      "hostNote": "Fire bildetrinn: 1000 → 800 → 600 → 400 poeng. Feil gir ingen trekk, men laget er låst til neste avsløring. Vert: la andre lag prøve før du avslører mer. Originalfilmen er fasit; bestem på forhånd om filmserien alene godtas.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "progressive_image",
+      "progressiveImage": true,
+      "selection": "UNREVIEWED",
+      "readiness": "ready",
+      "media": {
+        "type": "image",
+        "url": "/question-packs/gjett-filmen/frame-05.jpg",
+        "effect": "pixelated"
+      },
+      "source": "FILMGRAB – filmstill",
+      "sourceUrl": "https://film-grab.com/2011/02/19/pulp-fiction/",
+      "assetBrief": "Bildet er inkludert. Pikselering skjer i spillet; siste trinn og fasit viser originalen.",
+      "notes": "Gjennomgå bildet i TV-forhåndsvisningen og velg PICK for å inkludere det i nye spill.",
+      "originalFormat": "Progressivt bilde"
+    },
+    {
+      "id": "FILM-PIXEL-006",
+      "category": "Gjett filmen",
+      "subcategory": "Kjente filmscener",
+      "tier": "T1",
+      "prompt": "Hvilken film er denne scenen fra?",
+      "answer": "The Grand Budapest Hotel",
+      "acceptedAlternatives": [
+        "Grand Budapest Hotel"
+      ],
+      "hostNote": "Fire bildetrinn: 1000 → 800 → 600 → 400 poeng. Feil gir ingen trekk, men laget er låst til neste avsløring. Vert: la andre lag prøve før du avslører mer. Originalfilmen er fasit; bestem på forhånd om filmserien alene godtas.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "progressive_image",
+      "progressiveImage": true,
+      "selection": "UNREVIEWED",
+      "readiness": "ready",
+      "media": {
+        "type": "image",
+        "url": "/question-packs/gjett-filmen/frame-06.jpg",
+        "effect": "pixelated"
+      },
+      "source": "FILMGRAB – filmstill",
+      "sourceUrl": "https://film-grab.com/2014/07/10/the-grand-budapest-hotel/",
+      "assetBrief": "Bildet er inkludert. Pikselering skjer i spillet; siste trinn og fasit viser originalen.",
+      "notes": "Gjennomgå bildet i TV-forhåndsvisningen og velg PICK for å inkludere det i nye spill.",
+      "originalFormat": "Progressivt bilde"
+    },
+    {
+      "id": "FILM-PIXEL-007",
+      "category": "Gjett filmen",
+      "subcategory": "Kjente filmscener",
+      "tier": "T1",
+      "prompt": "Hvilken film er denne scenen fra?",
+      "answer": "The Matrix",
+      "acceptedAlternatives": [
+        "Matrix"
+      ],
+      "hostNote": "Fire bildetrinn: 1000 → 800 → 600 → 400 poeng. Feil gir ingen trekk, men laget er låst til neste avsløring. Vert: la andre lag prøve før du avslører mer. Originalfilmen er fasit; bestem på forhånd om filmserien alene godtas.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "progressive_image",
+      "progressiveImage": true,
+      "selection": "UNREVIEWED",
+      "readiness": "ready",
+      "media": {
+        "type": "image",
+        "url": "/question-packs/gjett-filmen/frame-07.jpg",
+        "effect": "pixelated"
+      },
+      "source": "FILMGRAB – filmstill",
+      "sourceUrl": "https://film-grab.com/2017/02/13/the-matrix/",
+      "assetBrief": "Bildet er inkludert. Pikselering skjer i spillet; siste trinn og fasit viser originalen.",
+      "notes": "Gjennomgå bildet i TV-forhåndsvisningen og velg PICK for å inkludere det i nye spill.",
+      "originalFormat": "Progressivt bilde"
+    },
+    {
+      "id": "FILM-PIXEL-008",
+      "category": "Gjett filmen",
+      "subcategory": "Kjente filmscener",
+      "tier": "T1",
+      "prompt": "Hvilken film er denne scenen fra?",
+      "answer": "The Shining",
+      "acceptedAlternatives": [
+        "Ondskapens hotell"
+      ],
+      "hostNote": "Fire bildetrinn: 1000 → 800 → 600 → 400 poeng. Feil gir ingen trekk, men laget er låst til neste avsløring. Vert: la andre lag prøve før du avslører mer. Originalfilmen er fasit; bestem på forhånd om filmserien alene godtas.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "progressive_image",
+      "progressiveImage": true,
+      "selection": "UNREVIEWED",
+      "readiness": "ready",
+      "media": {
+        "type": "image",
+        "url": "/question-packs/gjett-filmen/frame-08.jpg",
+        "effect": "pixelated"
+      },
+      "source": "FILMGRAB – filmstill",
+      "sourceUrl": "https://film-grab.com/2010/07/09/the-shining/",
+      "assetBrief": "Bildet er inkludert. Pikselering skjer i spillet; siste trinn og fasit viser originalen.",
+      "notes": "Gjennomgå bildet i TV-forhåndsvisningen og velg PICK for å inkludere det i nye spill.",
+      "originalFormat": "Progressivt bilde"
+    },
+    {
+      "id": "FILM-PIXEL-009",
+      "category": "Gjett filmen",
+      "subcategory": "Kjente filmscener",
+      "tier": "T1",
+      "prompt": "Hvilken film er denne scenen fra?",
+      "answer": "The Truman Show",
+      "acceptedAlternatives": [
+        "Truman Show"
+      ],
+      "hostNote": "Fire bildetrinn: 1000 → 800 → 600 → 400 poeng. Feil gir ingen trekk, men laget er låst til neste avsløring. Vert: la andre lag prøve før du avslører mer. Originalfilmen er fasit; bestem på forhånd om filmserien alene godtas.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "progressive_image",
+      "progressiveImage": true,
+      "selection": "UNREVIEWED",
+      "readiness": "ready",
+      "media": {
+        "type": "image",
+        "url": "/question-packs/gjett-filmen/frame-09.jpg",
+        "effect": "pixelated"
+      },
+      "source": "FILMGRAB – filmstill",
+      "sourceUrl": "https://film-grab.com/2013/10/31/the-truman-show/",
+      "assetBrief": "Bildet er inkludert. Pikselering skjer i spillet; siste trinn og fasit viser originalen.",
+      "notes": "Gjennomgå bildet i TV-forhåndsvisningen og velg PICK for å inkludere det i nye spill.",
+      "originalFormat": "Progressivt bilde"
+    },
+    {
+      "id": "FILM-PIXEL-010",
+      "category": "Gjett filmen",
+      "subcategory": "Kjente filmscener",
+      "tier": "T1",
+      "prompt": "Hvilken film er denne scenen fra?",
+      "answer": "Titanic",
+      "acceptedAlternatives": [],
+      "hostNote": "Fire bildetrinn: 1000 → 800 → 600 → 400 poeng. Feil gir ingen trekk, men laget er låst til neste avsløring. Vert: la andre lag prøve før du avslører mer. Originalfilmen er fasit; bestem på forhånd om filmserien alene godtas.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "progressive_image",
+      "progressiveImage": true,
+      "selection": "UNREVIEWED",
+      "readiness": "ready",
+      "media": {
+        "type": "image",
+        "url": "/question-packs/gjett-filmen/frame-10.jpg",
+        "effect": "pixelated"
+      },
+      "source": "FILMGRAB – filmstill",
+      "sourceUrl": "https://film-grab.com/2026/03/04/titanic/",
+      "assetBrief": "Bildet er inkludert. Pikselering skjer i spillet; siste trinn og fasit viser originalen.",
+      "notes": "Gjennomgå bildet i TV-forhåndsvisningen og velg PICK for å inkludere det i nye spill.",
+      "originalFormat": "Progressivt bilde"
+    }
+  ]
+}

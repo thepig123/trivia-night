@@ -33,6 +33,9 @@ test("bank API protects answers, persists uploads and edits, and freezes room co
   try{
     server=await start(directory);let base=server.base;
     assert.equal((await fetch(base+"/api/bank")).status,401);
+    assert.equal((await fetch(base+"/api/bank/packs/gjett-filmen")).status,401);
+    const moviePack=await(await fetch(base+"/api/bank/packs/gjett-filmen",{headers})).json() as any;
+    assert.equal(moviePack.questions.length,10);assert.ok(moviePack.questions.every((q:any)=>q.category==="Gjett filmen"));
     const bank=await(await fetch(base+"/api/bank",{headers})).json() as any;
     const q={tier:"T5",acceptedAlternatives:[],status:"unused",source:"test",sourceUrl:"",assetBrief:"",notes:"",originalFormat:"",id:"GUT-HTTP",category:"Gutta HTTP",prompt:"Hvem sa dette?",answer:"Rune",choices:["Rune","Lasse"],format:"private_choice",mode:"private_choice",readiness:"ready",selection:"PICK"};
     bank.questions.push(q);bank.packs.push({id:"http",name:"HTTP kveld",questionIds:[q.id]});bank.activePackId="http";

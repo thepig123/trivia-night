@@ -1,5 +1,5 @@
 import { nanoid } from "nanoid";
-import { isGutta } from "./types.js";
+import { isGutta, isMovieGuess } from "./types.js";
 import type { MapNode, RouteMap, Tier, Question } from "./types.js";
 
 const LOOKAHEAD_ROWS = 5;
@@ -14,13 +14,13 @@ function tiersForStep(step: number): Tier[] {
 // (always 500 points), and gets 1.5x the weight of another eligible category.
 export function routeOptions(tier: Tier, pool: Question[]): {tier: Tier; category: string} {
   const unused = pool.filter(q => q.status === "unused");
-  const matching = unused.filter(q => q.tier === tier || isGutta(q.category));
+  const matching = unused.filter(q => q.tier === tier || isGutta(q.category) || isMovieGuess(q.category));
   const eligible = matching.length ? matching : unused;
   const categories = [...new Set(eligible.map(q => q.category))];
   let roll = Math.random() * categories.reduce((sum, category) => sum + (isGutta(category) ? 1.5 : 1), 0);
   const category = categories.find(category => (roll -= isGutta(category) ? 1.5 : 1) < 0);
   if (!category) return {tier, category: "Ingen flere spørsmål"};
-  const actualTier = isGutta(category) || eligible.some(q => q.category === category && q.tier === tier)
+  const actualTier = isGutta(category) || isMovieGuess(category) || eligible.some(q => q.category === category && q.tier === tier)
     ? tier : eligible.find(q => q.category === category)!.tier;
   return {tier: actualTier, category};
 }
@@ -28,7 +28,7 @@ export function routeOptions(tier: Tier, pool: Question[]): {tier: Tier; categor
 export function refreshRouteOptions(map: RouteMap, pool: Question[]): RouteMap {
   return {...map, nodes: map.nodes.map(node => {
     if (!node.tier || node.questionId || !["locked", "available"].includes(node.status)) return node;
-    const playable = pool.some(q => q.status === "unused" && q.category === node.category && (isGutta(node.category) || q.tier === node.tier));
+    const playable = pool.some(q => q.status === "unused" && q.category === node.category && (isGutta(node.category) || isMovieGuess(node.category) || q.tier === node.tier));
     return playable ? node : {...node, ...routeOptions(node.tier, pool)};
   })};
 }

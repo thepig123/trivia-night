@@ -1,7 +1,7 @@
 import React from "react";
 import type { MapNode, RouteMap as RouteMapState, Tier } from "../types";
 import type { CSSProperties } from "react";
-import { TIER_POINTS, isGutta, questionPoints } from "../types";
+import { TIER_POINTS, isGutta, isMovieGuess, questionPoints } from "../types";
 
 const TIER_GLYPHS: Record<Tier, string> = {
   T1: "♛",
@@ -88,7 +88,7 @@ function MapNodeButton({
       aria-label={`${node.category}, ${questionPoints(node)} poeng${enabled ? ", choose route" : ""}`}
     >
       <span className="map-node__category">{node.category}</span>
-      <span className="map-node__tier"><b>{isGutta(node.category)?"★":TIER_GLYPHS[tier]}</b> {isGutta(node.category)?"500":tier}</span>
+      <span className="map-node__tier"><b>{isGutta(node.category)?"★":TIER_GLYPHS[tier]}</b> {isGutta(node.category)?"500":isMovieGuess(node.category)?"1000→400":tier}</span>
     </button>
   );
 }

@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import moviePack from "./data/movie-pack.json" with {type:"json"};
 import { BankStore } from "./bank.js";
 
 export const bankStore = new BankStore();
@@ -40,6 +41,7 @@ export const httpServer = createServer(async (req, res) => {
     }
     if (!path.startsWith("/api/bank")) return reply(404, {error:"Not found"});
     if (req.headers.authorization !== `Bearer ${adminKey}`) return reply(401, {error:"Skriv inn redaktørnøkkelen fra serverterminalen."});
+    if (req.method === "GET" && path === "/api/bank/packs/gjett-filmen") return reply(200,moviePack);
     if (req.method === "GET" && path === "/api/bank") return reply(200, bankStore.get());
     if (req.method === "PUT" && path === "/api/bank") return reply(200, bankStore.save(await body(req)));
     if (req.method === "POST" && path === "/api/bank/media") {

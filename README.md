@@ -557,3 +557,28 @@ For fast row-by-row review, use **PICK** or **REJECT** beside **Rediger** and
 the active evening pack; REJECT excludes it from new games without deleting it.
 Neither action changes readiness: unfinished questions still need **Klar**.
 Expand **Vis fasit og notater** to review the answer without opening the editor.
+
+
+## Gjett filmen — ten progressive movie frames
+
+In `/questions`, **＋ Gjett filmen · 10 bilder** opens the usual import review.
+Include the questions in the active evening pack, save, then PICK the frames
+you want. All ten start UNREVIEWED; existing questions are retained. The frames
+are bundled under `web/public/question-packs/gjett-filmen`, so they do not rely
+on third-party image hotlinks. The authenticated bank endpoint supplies the
+answers. Film/source credits are kept with every question and in SOURCES.md.
+
+The category is eligible at every route tier. Its reward is **1000 → 800 → 600
+→ 400**, determined by the current reveal stage. The TV renders actual pixel
+blocks at 16, 32 and 64 pixels across; stage four and the answer reveal show
+the original frame. The host controls each reveal. A wrong guess locks a team
+out for that stage without a points deduction. Other teams can still try at
+the same reward. Revealing the next stage lowers the reward, clears stage
+lockouts and gives a fresh question timer. If everyone misses, or a stage times
+out, the host reveals the next stage; the last stage resolves normally. The
+normal playoff rule still awards one correct answer per question.
+
+Pause, Undo and event recovery retain the image stage, score and lockouts.
+Gutta remains fixed at 500 points. Existing progressive blur questions in other
+categories keep their fixed reward and existing behavior. Preview all stages
+in the question editor before using the pack on the TV.

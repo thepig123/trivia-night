@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import seed from "./data/question-bank.json" with { type: "json" };
-import { isGutta, numericAnswer } from "./types.js";
+import { isGutta, isMovieGuess, numericAnswer } from "./types.js";
 import type { Question } from "./types.js";
 
 export const FORMATS = ["text", "emoji", "image", "audio", "private_choice", "closest", "sorting", "list", "wager", "progressive_image", "timer"] as const;
@@ -46,13 +46,14 @@ export function validateBank(value: unknown): QuestionBank {
     if (!q.id.trim() || ids.has(q.id)) throw new Error(`Duplikat eller tom ID: ${q.id}`);
     ids.add(q.id);
     if(isGutta(q.category))q.tier="T3";
+    if(isMovieGuess(q.category)){q.tier="T1";q.format="progressive_image";if(q.media?.type==="image")q.media.effect="pixelated";}
     if (!["T1","T2","T3","T4","T5"].includes(q.tier) || !FORMATS.includes(q.format) || !["PICK","MAYBE","REJECT","UNREVIEWED"].includes(q.selection) || !["draft","needs_assets","ready","archived"].includes(q.readiness)) throw new Error(`Ugyldige felt for ${q.id}.`);
     for (const list of [q.acceptedAlternatives, q.choices ?? []]) if (!Array.isArray(list) || list.some(item => typeof item !== "string")) throw new Error(`Ugyldige svaralternativer: ${q.id}`);
     if (q.hostNote !== undefined) string(q.hostNote, "vertsnotat");
     for (const media of [q.media, q.revealMedia]) if (media) {
       if (!["image","audio","video"].includes(media.type)) throw new Error("Ugyldig medietype.");
       string(media.url, "medieadresse", 2000);
-      if (media.url && !/^\/media\/[a-zA-Z0-9._-]+$/.test(media.url) && !/^https?:\/\//.test(media.url)) throw new Error("Medier må være opplastet eller ha en HTTP(S)-adresse.");
+      if (media.url && !/^\/media\/[a-zA-Z0-9._-]+$/.test(media.url) && !/^\/question-packs\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\.(png|jpg|webp)$/.test(media.url) && !/^https?:\/\//.test(media.url)) throw new Error("Medier må være opplastet eller ha en HTTP(S)-adresse.");
     }
     if (q.readiness === "ready" && readyProblems(q).length) throw new Error(`${q.id}: ${readyProblems(q).join(" ")}`);
     q.status = "unused";
