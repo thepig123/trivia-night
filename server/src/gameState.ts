@@ -15,7 +15,7 @@ import type {
   Tier,
   QuestionClock,
 } from "./types.js";
-import { questionPoints, isGutta, isMovieGuess, numericAnswer } from "./types.js";
+import { questionPoints, isGutta, isMovieGuess, numericAnswer, isFinalQuestion } from "./types.js";
 import { generateRouteMap, legalNextNodeIds, chooseRoute, markNodeCompleted, refreshRouteOptions } from "./map.js";
 import { summarizeStats } from "./statistics.js";
 import { TEAM_COLORS } from "./palette.js";
@@ -56,6 +56,7 @@ export class GameEngine {
   questionPool: Question[];
   private completedQuestion: Question | null = null;
   reservedFinalQuestionIds: string[] = [];
+  private curatedFinalQuestionIds: string[] = [];
   finalCandidateIds: string[] = [];
   clock: QuestionClock = {kind:null, remainingMs:15000, deadline:null, questionRemainingMs:15000, warningId:null};
   private undoHistory: {label:string;state:Record<string,unknown>}[] = [];
@@ -69,10 +70,14 @@ export class GameEngine {
     this.gameId = nanoid(10);
     this.questionPool = JSON.parse(JSON.stringify(questions)) as Question[];
     const curatedPlayoff=this.questionPool.filter(q=>playoffQuestionIds.includes(q.id)).map(q=>q.id);
-    const finalPool=this.questionPool.filter(q=>!curatedPlayoff.includes(q.id));
-    const reserveCount = Math.min(FINAL_QUESTION_COUNT, Math.max(0, Math.floor(finalPool.length / 3)));
+    const finalPool=this.questionPool.filter(q=>isFinalQuestion(q)&&!curatedPlayoff.includes(q.id));
     const curated = finalPool.filter(q=>finalQuestionIds.includes(q.id)).map(q=>q.id);
-    this.reservedFinalQuestionIds = curated.length ? curated : [...finalPool].sort(() => Math.random() - .5).slice(0, reserveCount).map(q => q.id);
+    this.curatedFinalQuestionIds=curated;
+    // Protect five finale questions plus up to two tiebreakers, while leaving
+    // nine questions for the route, five-question playoff and three-question duel.
+    const reserveCount=Math.max(curated.length,Math.min(FINAL_QUESTION_COUNT+2,Math.max(0,this.questionPool.length-9)));
+    const extras=finalPool.filter(q=>!curated.includes(q.id)).sort(()=>Math.random()-.5).map(q=>q.id);
+    this.reservedFinalQuestionIds=[...curated,...extras].slice(0,reserveCount);
     const spare=this.questionPool.filter(q=>!this.reservedFinalQuestionIds.includes(q.id));
     const playoffReserveCount=Math.max(curatedPlayoff.length,spare.length>=6 ? 5 : Math.floor(spare.length/4));
     this.reservedPlayoffQuestionIds=[...curatedPlayoff,...spare.filter(q=>!curatedPlayoff.includes(q.id)).sort(()=>Math.random()-.5).map(q=>q.id)].slice(0,playoffReserveCount);
@@ -144,7 +149,7 @@ export class GameEngine {
   }
   replaceQuestion(): boolean {
     if(this.practice || !this.activeQuestion || !["map","reading","buzzing","adjudicating","dead_question","final","playoff"].includes(this.phase))return false;
-    const pool=(this.phase==="final"?this.questionPool:this.phase==="playoff"?this.playoffPool():this.routePool()).filter(q=>q.status==="unused");
+    const pool=(this.phase==="final"?this.finalPool():this.phase==="playoff"?this.playoffPool():this.routePool()).filter(q=>q.status==="unused");
     const replacement=pool.find(q=>q.tier===this.activeQuestion!.tier&&q.category===this.activeQuestion!.category)??pool.find(q=>q.tier===this.activeQuestion!.tier)??pool[0];
     if(!replacement)return false;
     this.checkpoint("byttet spørsmål");
@@ -366,6 +371,7 @@ export class GameEngine {
     return eligible[Math.floor(Math.random() * eligible.length)];
   }
 
+  private finalPool() { return this.questionPool.filter(isFinalQuestion); }
   private routePool() { return this.questionPool.filter(q => !this.reservedFinalQuestionIds.includes(q.id) && !this.reservedPlayoffQuestionIds.includes(q.id) && !this.reservedDuelQuestionIds.includes(q.id)); }
   private playoffPool() { return this.questionPool.filter(q=>!this.reservedFinalQuestionIds.includes(q.id) && (this.playoffState?.stage?.startsWith("duel") || !this.reservedDuelQuestionIds.includes(q.id))); }
   private questionPhase(): string { return this.phase === "final" ? this.finalState!.roundPhase : this.phase === "playoff" ? this.playoffState!.roundPhase : this.phase; }
@@ -828,12 +834,14 @@ export class GameEngine {
   private startFinal() {
     if (this.finalState) return;
     const finalists = this.teams.filter(t => t.qualifiedForFinal).map(t=>t.id).slice(0,2);
-    const pool = this.questionPool.filter(q=>q.status === "unused");
-    const reserve = pool.filter(q=>this.reservedFinalQuestionIds.includes(q.id)).sort(()=>Math.random()-.5);
+    const pool = this.finalPool().filter(q=>q.status === "unused");
+    const preferred=pool.filter(q=>this.curatedFinalQuestionIds.includes(q.id)).sort(()=>Math.random()-.5);
+    const reserve = pool.filter(q=>this.reservedFinalQuestionIds.includes(q.id)&&!this.curatedFinalQuestionIds.includes(q.id)).sort(()=>Math.random()-.5);
     const extras = pool.filter(q=>!this.reservedFinalQuestionIds.includes(q.id)).sort(()=>Math.random()-.5);
-    const picks = [...reserve,...extras].slice(0,FINAL_QUESTION_COUNT);
+    const picks = [...preferred,...reserve,...extras].slice(0,FINAL_QUESTION_COUNT);
     for (const question of picks) question.status = "used";
     this.finalState = {finalists, questionIds:picks.map(q=>q.id), currentIndex:0, scores:Object.fromEntries(finalists.map(id=>[id,0])), roundPhase:picks.length ? "ready" : "resolved", winnerIds:[], suddenDeath:false, resultNote:null};
+    if(picks.length<FINAL_QUESTION_COUNT)this.log(`Finalen har bare ${picks.length} ubrukte T1/T2-spørsmål. Ingen lettere spørsmål brukes som reserve.`);
     this.activeQuestion = picks[0] ?? null;
     this.activeNodeId = null; this.controllingTeamId = null;
     this.buzzOrder = []; this.lockedOutTeamIds = []; this.friendAnswers = {}; this.revealedQuestion = null;
@@ -882,8 +890,8 @@ export class GameEngine {
       }
       const scores = final.finalists.map(id=>final.scores[id]);
       if (new Set(scores).size > 1 || final.finalists.length < 2) { this.endFinal(); return; }
-      const unused = this.questionPool.filter(q=>q.status==="unused");
-      if (!unused.length) { this.endFinal("Ingen nye spørsmål igjen til omspill. Finalen ender med delt seier."); return; }
+      const unused = this.finalPool().filter(q=>q.status==="unused");
+      if (!unused.length) { this.endFinal("Ingen ubrukte T1/T2-spørsmål igjen til omspill. Finalen ender med delt seier."); return; }
       const question = unused[Math.floor(Math.random()*unused.length)]; question.status = "used";
       final.questionIds.push(question.id); final.currentIndex = next; final.suddenDeath = true;
       this.activeQuestion = question;
@@ -951,7 +959,7 @@ export class GameEngine {
       canDismissQuestionCard: this.revealedQuestion !== null,
       canUndo: this.undoHistory.length > 0,
       undoLabel: this.undoHistory.at(-1)?.label ?? null,
-      canReplaceQuestion: !this.practice && !!this.activeQuestion && (this.phase === "final" ? this.questionPool : this.phase === "playoff" ? this.playoffPool() : this.routePool()).some(q=>q.status==="unused"),
+      canReplaceQuestion: !this.practice && !!this.activeQuestion && (this.phase === "final" ? this.finalPool() : this.phase === "playoff" ? this.playoffPool() : this.routePool()).some(q=>q.status==="unused"),
       finalCandidateIds: this.finalCandidateIds,
       legalNextNodeIds: this.phase === "route_choice" ? legalNextNodeIds(this.map) : [],
     };

@@ -5,6 +5,7 @@ import type {Question, Tier} from "./types.js";
 
 function playoffGame(mainScores=[2100,100,50],target=10000) {
   const pool:Question[]=Array.from({length:32},(_,i)=>({id:`PLAY${i}`,category:i===2?"Gutta":"General",tier:(["T5","T4","T3","T2","T1"] as Tier[])[i%5],prompt:`Question ${i}`,answer:"A",acceptedAlternatives:[],status:"unused",mode:"buzzer"}));
+  for(const q of pool.slice(5,10))q.tier="T2";
   const playoffIds=pool.slice(0,5).map(q=>q.id),finalIds=pool.slice(5,10).map(q=>q.id);
   const game=new GameEngine("PLAY1",pool,finalIds,playoffIds);
   const first=game.addTeam("Main winner"),b=game.addTeam("High main score"),c=game.addTeam("Low main score"),d=game.addTeam("Other team");

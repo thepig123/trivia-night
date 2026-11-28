@@ -244,7 +244,7 @@ test("target changes are rejected during an active question", () => {
 });
 
 function finalGame(count=12) {
-  const pool: Question[]=Array.from({length:count},(_,i)=>({id:`F${i}`,category:"Test",tier:"T5",prompt:`Spørsmål ${i}`,answer:"Ja",acceptedAlternatives:[],status:"unused",mode:"buzzer"}));
+  const pool: Question[]=Array.from({length:count},(_,i)=>({id:`F${i}`,category:"Test",tier:"T2",prompt:`Spørsmål ${i}`,answer:"Ja",acceptedAlternatives:[],status:"unused",mode:"buzzer"}));
   const game=new BaseGameEngine("FINAL",pool);const a=game.addTeam("A"),b=game.addTeam("B"),c=game.addTeam("C");
   a.score=400;b.score=200;c.score=0;
   a.qualifiedForFinal=true;b.qualifiedForFinal=true; // isolate grand-finale rules from qualification
@@ -265,7 +265,7 @@ test("five-question final awards separate scores, excludes spectators and declar
     game.advanceFinal();
   }
   assert.equal(game.phase,"ended");assert.deepEqual(game.finalState!.winnerIds,[a.id]);
-  assert.equal(game.finalState!.scores[a.id],600);assert.equal(game.finalState!.scores[b.id],200);
+  assert.equal(game.finalState!.scores[a.id],2400);assert.equal(game.finalState!.scores[b.id],800);
   assert.equal(a.score,400);assert.equal(b.score,200);
 });
 
@@ -300,7 +300,7 @@ test("private multiple choice also works for finalists and never accepts spectat
   game.activeQuestion!.mode="private_choice";game.activeQuestion!.choices=["Ja","Nei"];
   game.startReading();game.openBuzzers();game.submitFriendAnswer(a.id,"Ja");game.submitFriendAnswer(b.id,"Nei");game.submitFriendAnswer(c.id,"Ja");
   assert.deepEqual(game.toPublicState().friendAnswersSubmitted,[a.id,b.id]);
-  game.revealFriendAnswers();assert.equal(game.finalState!.scores[a.id],200);assert.equal(game.finalState!.scores[b.id],0);assert.equal(game.finalState!.roundPhase,"resolved");
+  game.revealFriendAnswers();assert.equal(game.finalState!.scores[a.id],800);assert.equal(game.finalState!.scores[b.id],0);assert.equal(game.finalState!.roundPhase,"resolved");
   assert.equal(game.toPublicState().revealedQuestion?.answer,"Ja");
 });
 
@@ -376,13 +376,15 @@ test("Final deductions and old saved negative scores are floored at zero",()=>{
   const restored=BaseGameEngine.restore(snapshot);assert.equal(restored.teams[0].score,0);assert.equal(restored.finalState!.scores[a.id],0);
 });
 
-test("Gutta questions always award and deduct 500, regardless of tier, including the Final",()=>{
+test("Gutta stays 500 points and only T1/T2 questions may enter the Final",()=>{
   for(const tier of ["T1","T5"] as const){
     const pool:Question[]=Array.from({length:9},(_,i)=>({id:`G${i}`,category:"Gutta",tier,prompt:"Hvem?",answer:"A",acceptedAlternatives:[],status:"unused",mode:"buzzer"}));
     const game=new BaseGameEngine("GUTTA",pool);const a=game.addTeam("A"),b=game.addTeam("B");game.activateCurrentNode();assert.equal(game.toPublicState().activeQuestionPublic!.points,500);
     a.score=800;game.startReading();game.openBuzzers();game.registerBuzz(a.id);game.markWrong(a.id);assert.equal(a.score,300);
     game.registerBuzz(b.id);game.markCorrect(b.id);assert.equal(b.score,500);
-    game.finishRoutePhase();game.startReading();game.openBuzzers();game.registerBuzz(a.id);game.markCorrect(a.id);assert.equal(game.finalState!.scores[a.id],500);
+    game.finishRoutePhase();
+    if(tier==="T1"){game.startReading();game.openBuzzers();game.registerBuzz(a.id);game.markCorrect(a.id);assert.equal(game.finalState!.scores[a.id],500);}
+    else assert.equal(game.finalState!.questionIds.length,0);
   }
 });
 
@@ -508,7 +510,7 @@ test("end round, undo and resume restore route ownership, scores, pool and a wor
 });
 
 test("curated final questions stay out of route draws and supply the finale",()=>{
-  const pool:Question[]=Array.from({length:12},(_,i)=>({id:`CUR${i}`,category:"General",tier:"T5",prompt:`Q${i}`,answer:"A",acceptedAlternatives:[],status:"unused",mode:"buzzer"}));
+  const pool:Question[]=Array.from({length:12},(_,i)=>({id:`CUR${i}`,category:"General",tier:"T2",prompt:`Q${i}`,answer:"A",acceptedAlternatives:[],status:"unused",mode:"buzzer"}));
   const reserved=pool.slice(0,5).map(q=>q.id);
   const game=new BaseGameEngine("CURAT",pool,reserved);
   game.reservedPlayoffQuestionIds=[]; // this fixture isolates grand-finale reservation
@@ -568,11 +570,11 @@ test("closest legacy saved deadlines are discarded on recovery and live ticks",(
   game.submitFriendAnswer(a.id,"98");assert.equal(game.friendAnswers[a.id],"98");
 });
 test("closest rounds score finalists, reject spectators and retain result rows",()=>{
-  const {game,a,b,c}=closestGame();game.skipQuestion();game.teams[0].score=1;game.finishRoutePhase();
+  const {game,a,b,c}=closestGame();game.skipQuestion();for(const q of game.questionPool)q.tier="T2";game.teams[0].score=1;game.finishRoutePhase();
   game.teams[0].qualifiedForFinal=true;game.teams[1].qualifiedForFinal=true;game.playoffState=null;game.phase="map";game.finishRoutePhase();game.startReading();game.openBuzzers();
   game.submitFriendAnswer(c.id,"100");assert.equal(game.friendAnswers[c.id],undefined);
   game.submitFriendAnswer(a.id,"99");game.submitFriendAnswer(b.id,"80");game.revealFriendAnswers();
-  assert.equal(game.finalState!.scores[a.id],600);assert.equal(game.finalState!.scores[b.id],0);
+  assert.equal(game.finalState!.scores[a.id],800);assert.equal(game.finalState!.scores[b.id],0);
   assert.equal(game.finalState!.roundPhase,"resolved");assert.equal(game.toPublicState().revealedQuestion?.results?.length,2);
 });
 test("progressive images advance only during reading/buzzing, pause safely and support undo",()=>{
@@ -633,4 +635,47 @@ test("movie stage timeout waits for a reveal; final stage timeout resolves norma
 });
 test("movie category is available at every route difficulty without changing Gutta points",()=>{
   const {pool}=movieGame();for(const tier of ["T1","T2","T3","T4","T5"] as const)assert.equal(routeOptions(tier,pool).category,"Gjett filmen");
+});
+
+
+function hardFinalFixture() {
+  const pool:Question[]=Array.from({length:40},(_,i)=>({id:`HARD${i}`,category:"General",tier:i<8?"T1":i<16?"T2":"T5",prompt:`Q${i}`,answer:"A",acceptedAlternatives:[],status:"unused",mode:"buzzer"}));
+  const game=new BaseGameEngine("HARD1",pool);
+  const a=game.addTeam("A"),b=game.addTeam("B");
+  return {game,a,b};
+}
+
+test("automatic finale reserves seven T1/T2 questions and protects them from route, playoff and duel draws",()=>{
+  const {game}=hardFinalFixture();
+  assert.equal(game.reservedFinalQuestionIds.length,7);
+  assert.ok(game.reservedFinalQuestionIds.every(id=>["T1","T2"].includes(game.questionPool.find(q=>q.id===id)!.tier)));
+  assert.ok([...game.reservedPlayoffQuestionIds,...game.reservedDuelQuestionIds].every(id=>!game.reservedFinalQuestionIds.includes(id)));
+  game.activateCurrentNode();
+  for(let i=0;i<8;i++){assert.ok(!game.reservedFinalQuestionIds.includes(game.activeQuestion!.id));game.skipQuestion();}
+  assert.ok(game.reservedFinalQuestionIds.every(id=>game.questionPool.find(q=>q.id===id)!.status==="unused"));
+});
+
+test("finale replacements and sudden death never fall back to easy questions, even if only easy questions remain",()=>{
+  const {game,a,b}=hardFinalFixture();
+  // Exhaust all hard questions outside the protected finale set; leave easy ones unused.
+  for(const q of game.questionPool)if(["T1","T2"].includes(q.tier)&&!game.reservedFinalQuestionIds.includes(q.id))q.status="used";
+  a.qualifiedForFinal=true;b.qualifiedForFinal=true;game.finishRoutePhase();
+  assert.equal(game.finalState!.questionIds.length,5);
+  assert.equal(game.replaceQuestion(),true);assert.ok(["T1","T2"].includes(game.activeQuestion!.tier));
+  for(let i=0;i<5;i++){game.skipQuestion();game.advanceFinal();}
+  assert.equal(game.finalState!.suddenDeath,true);assert.ok(["T1","T2"].includes(game.activeQuestion!.tier));
+  game.skipQuestion();game.advanceFinal();
+  assert.equal(game.phase,"ended");assert.equal(game.finalState!.winnerIds.length,2);
+  assert.ok(game.questionPool.some(q=>q.tier==="T5"&&q.status==="unused"));
+  assert.ok(game.finalState!.questionIds.every(id=>["T1","T2"].includes(game.questionPool.find(q=>q.id===id)!.tier)));
+  assert.match(game.finalState!.resultNote!,/T1\/T2/);
+});
+
+test("manual hard finale choices keep priority while obsolete easy reservations are ignored",()=>{
+  const source=hardFinalFixture().game.questionPool;
+  const hard=source.slice(8,13).map(q=>q.id),easy=source[20].id;
+  const game=new BaseGameEngine("PREF1",source,[...hard,easy]);
+  assert.ok(!game.reservedFinalQuestionIds.includes(easy));
+  const a=game.addTeam("A"),b=game.addTeam("B");a.qualifiedForFinal=true;b.qualifiedForFinal=true;
+  game.finishRoutePhase();assert.deepEqual(new Set(game.finalState!.questionIds),new Set(hard));
 });

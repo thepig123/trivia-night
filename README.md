@@ -324,11 +324,19 @@ rooms, and the question bank is not changed by creating a test room.
 
 ## Final rules
 
-Use the **Finale** checkboxes in the question bank to reserve a curated pool
-for the active evening pack. These questions never appear in the route game.
-The finale draws five from that pool and supplements a small pool from remaining
-questions. With no curated pool, the room automatically reserves up to five
-questions (at most one third of a small bank). Both finalists start at zero Final points; route scores are retained
+The grand finale, sudden death and question replacements use **T1/T2 only**.
+The **Finale** checkboxes are optional: the room reserves five eligible questions
+plus up to two tiebreakers automatically, keeping them out of the route and
+qualification rounds. It leaves at least nine questions outside that reserve
+when selecting automatically. Explicit T1/T2 selections get priority, with
+random T1/T2 questions filling the reserve. Older selections below T2 are
+ignored as finale reservations and remain in the ordinary pool. Event creation
+requires five reserved T1/T2 questions; the bank overview shows available counts.
+Small ordinary practice banks may have shorter finals; they never fill with
+easier questions. If no eligible sudden-death question remains, the existing
+explicit shared-win fallback applies. Category-test queues still include every
+playable category and difficulty.
+Both finalists start at zero Final points; route scores are retained
 separately. Other teams spectate. Ordinary questions add/subtract their tier value, with a zero-point floor;
 Gutta questions always use **500 points**, regardless of tier. Other
 private-choice questions award the full value to every correct finalist, with

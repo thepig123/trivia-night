@@ -13,6 +13,10 @@ export const TIER_POINTS: Record<Tier, number> = {
   T5: 200,
 };
 
+export function isFinalQuestion(question: {tier: Tier}): boolean {
+  return question.tier === "T1" || question.tier === "T2";
+}
+
 export function isGutta(category: string | null | undefined): boolean {
   return category?.trim().toLocaleLowerCase("nb-NO") === "gutta";
 }

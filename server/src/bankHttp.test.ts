@@ -98,7 +98,7 @@ test("four real controllers complete route recovery, undo, qualification and a s
   try {
     server=await start(directory);const base=server.base;
     const bank=await(await fetch(base+"/api/bank",{headers})).json() as any;
-    bank.questions=Array.from({length:32},(_,i)=>({id:`MATCH${i}`,category:"Generelt",tier:"T5",prompt:`Testspørsmål ${i}`,answer:"Svar",acceptedAlternatives:[],status:"unused",format:"text",selection:"PICK",readiness:"ready",source:"test",sourceUrl:"",assetBrief:"",notes:"",originalFormat:""}));bank.packs[0].questionIds=bank.questions.map((q:any)=>q.id);
+    bank.questions=Array.from({length:32},(_,i)=>({id:`MATCH${i}`,category:"Generelt",tier:i>=20?"T2":"T5",prompt:`Testspørsmål ${i}`,answer:"Svar",acceptedAlternatives:[],status:"unused",format:"text",selection:"PICK",readiness:"ready",source:"test",sourceUrl:"",assetBrief:"",notes:"",originalFormat:""}));bank.packs[0].questionIds=bank.questions.map((q:any)=>q.id);
     await fetch(base+"/api/bank",{headers,method:"PUT",body:JSON.stringify(bank)});
     const host=await connect(base);sockets.push(host);let next=message(host,"state:host");host.send(JSON.stringify({type:"host:create_room",adminKey:"integration-test-key"}));let state=(await next).state;const code=state.roomCode;
     const rpc=async(type:string,extra:object={},predicate:(m:any)=>boolean=()=>true)=>{const result=message(host,"state:host",predicate);host.send(JSON.stringify({type,roomCode:code,...extra}));return (await result).state;};
@@ -165,7 +165,7 @@ test("four real controllers complete route recovery, undo, qualification and a s
       state=await rpc("host:start_reading");assert.equal(state.finalState.roundPhase,"reading");await rpc("host:open_buzzers");await buzz(0);
       state=await rpc("host:mark_correct",{teamId:teams[0].teamId});assert.equal(state.finalState.roundPhase,"resolved");state=await rpc("host:advance_final");
     }
-    assert.equal(state.phase,"ended");assert.deepEqual(state.finalState.winnerIds,[teams[0].teamId]);assert.equal(state.finalState.scores[teams[0].teamId],count*200);assert.equal(state.teams[0].score,200);
+    assert.equal(state.phase,"ended");assert.deepEqual(state.finalState.winnerIds,[teams[0].teamId]);assert.equal(state.finalState.scores[teams[0].teamId],count*800);assert.equal(state.teams[0].score,200);
     const report=message(tv,"state:public",m=>m.state.phase==="ended");tv.send(JSON.stringify({type:"tv:hello",roomCode:code}));const published=(await report).state;
     assert.equal(published.lobby.joinUrl,"https://quiz.vercel.app");assert.ok(published.statistics);
     const firstStats=published.statistics.teams.find((row:any)=>row.teamId===teams[0].teamId);
@@ -222,7 +222,7 @@ test("event nights recover without environment flags and require editor authenti
   try {
     server=await start(directory,false);
     const bank=await(await fetch(server.base+"/api/bank",{headers})).json() as any;
-    bank.questions=Array.from({length:18},(_,i)=>({id:`EVENT${i}`,category:"History",tier:"T5",prompt:`Event ${i}`,answer:"A",acceptedAlternatives:[],status:"unused",format:"text",selection:"PICK",readiness:"ready",source:"test",sourceUrl:"",assetBrief:"",notes:"",originalFormat:""}));bank.packs[0].questionIds=bank.questions.map((q:any)=>q.id);
+    bank.questions=Array.from({length:18},(_,i)=>({id:`EVENT${i}`,category:"History",tier:i>=9?"T2":"T5",prompt:`Event ${i}`,answer:"A",acceptedAlternatives:[],status:"unused",format:"text",selection:"PICK",readiness:"ready",source:"test",sourceUrl:"",assetBrief:"",notes:"",originalFormat:""}));bank.packs[0].questionIds=bank.questions.map((q:any)=>q.id);
     await fetch(server.base+"/api/bank",{headers,method:"PUT",body:JSON.stringify(bank)});
     const host=await connect(server.base);sockets.push(host);
     let next=message(host,"state:host");host.send(JSON.stringify({type:"host:create_room",adminKey:"integration-test-key",eventMode:true}));let state=(await next).state;const code=state.roomCode;

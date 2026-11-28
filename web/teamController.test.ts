@@ -87,7 +87,7 @@ test("host next-action panel guides reading, opening, adjudication and pause",()
   game.pause();assert.match(host(),/Fortsett spillet/);
 });
 test("pack overview renders curated finals and thin-pool warnings",()=>{
-  const q={...newQuestion(),id:"A",prompt:"Q",answer:"A",selection:"PICK" as const,readiness:"ready" as const};
+  const q={...newQuestion(),id:"A",category:"General",tier:"T2" as const,prompt:"Q",answer:"A",selection:"PICK" as const,readiness:"ready" as const};
   const pack={id:"P",name:"Evening",questionIds:["A"],finalQuestionIds:["A"]};
   const html=renderToStaticMarkup(createElement(PackOverview,{bank:{version:1,revision:1,questions:[q],packs:[pack],activePackId:"P"},pack}));
   assert.match(html,/reservert til finalen/);assert.match(html,/Ingen klare spørsmål til hovedrunden/);assert.match(html,/minst fem/);

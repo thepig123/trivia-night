@@ -1,4 +1,4 @@
-import { numericAnswer, isMovieGuess } from "../types";
+import { numericAnswer, isMovieGuess, isFinalQuestion } from "../types";
 import type { Question } from "../types";
 export const FORMATS = ["text", "emoji", "image", "audio", "private_choice", "closest", "sorting", "list", "wager", "progressive_image", "timer"] as const;
 export type Format = typeof FORMATS[number];
@@ -120,11 +120,13 @@ export function mergeQuestions(current: BankQuestion[], incoming: BankQuestion[]
 export function packSummary(bank: QuestionBank, pack: QuestionPack) {
   const members=bank.questions.filter(q=>pack.questionIds.includes(q.id));
   const playable=members.filter(isPlayable);
-  const final=playable.filter(q=>(pack.finalQuestionIds??[]).includes(q.id));
+  const final=playable.filter(q=>(pack.finalQuestionIds??[]).includes(q.id)&&isFinalQuestion(q));
+  const eligibleFinal=playable.filter(q=>isFinalQuestion(q)&&!(pack.playoffQuestionIds??[]).includes(q.id));
+  const invalidFinal=playable.filter(q=>(pack.finalQuestionIds??[]).includes(q.id)&&!isFinalQuestion(q));
   const playoff=playable.filter(q=>(pack.playoffQuestionIds??[]).includes(q.id));
   const route=playable.filter(q=>!final.includes(q) && !playoff.includes(q));
   const categories=[...new Set(members.map(q=>q.category))].sort().map(category=>({category,total:members.filter(q=>q.category===category).length,ready:route.filter(q=>q.category===category).length}));
   const tiers=["T5","T4","T3","T2","T1"].map(tier=>({tier,count:route.filter(q=>q.tier===tier && q.category.trim().toLowerCase()!=="gutta" && !isMovieGuess(q.category)).length}));
   const formats=FORMATS.map(format=>({format,count:playable.filter(q=>q.format===format).length})).filter(row=>row.count);
-  return {members,playable,final,playoff,route,categories,tiers,formats,blocked:members.filter(q=>!isPlayable(q)),missingAssets:members.filter(q=>q.readiness==="needs_assets" || (["image","audio","progressive_image"].includes(q.format) && !q.media?.url))};
+  return {members,playable,final,eligibleFinal,invalidFinal,playoff,route,categories,tiers,formats,blocked:members.filter(q=>!isPlayable(q)),missingAssets:members.filter(q=>q.readiness==="needs_assets" || (["image","audio","progressive_image"].includes(q.format) && !q.media?.url))};
 }
