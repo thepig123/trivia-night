@@ -307,7 +307,7 @@ rooms, and the question bank is not changed by creating a test room.
   clear the old responder highlight before route selection.
 - **Bytt aktivt spørsmål** swaps in an unused question, clears buzzes/private
   answers and returns to reading preparation. The old question stays used.
-- Ordinary questions have a 15-second server clock (closest-number rounds have 30 seconds), without a visible countdown on TV,
+- Ordinary questions have a 15-second server clock (closest-number rounds are untimed), without a visible countdown on TV,
   phones or the host panel. The question card stays over the map during reading,
   buzzing, spoken answers and the wait for host reveal. Audio pauses on buzz.
 - A buzz freezes the question clock. After seven seconds, the TV plays one
@@ -400,8 +400,9 @@ as before; full-bank JSON exports and copied packs retain finale selections.
 ## New formats
 
 **Nærmest · tallgjetting:** write a numeric fasit using a decimal comma or point.
-Every eligible team has 30 seconds to submit one private locked guess from its
-phone. The host can reveal earlier. All teams equally nearest to the answer get
+Every eligible team can submit one private locked guess from its phone, with
+no automatic deadline. The host ends submissions with **Avslør svar** when the
+teams are ready. Pause, Undo and recovery do not introduce a time limit. All teams equally nearest to the answer get
 the full question value (Gutta stays 500); other teams lose nothing. Teams that
 do not submit cannot win. Ties use the existing trailing-winner route-control
 rule. Submitted guesses survive a temporary disconnect. Answers and distances

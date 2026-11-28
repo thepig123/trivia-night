@@ -114,6 +114,7 @@ export class GameEngine {
     game.clock.warningId ??= null;
     game.clock.questionRemainingMs=Math.min(game.duration(),game.clock.questionRemainingMs);
     if(game.clock.kind === "question")game.clock.remainingMs=Math.min(game.duration(),game.clock.remainingMs);
+    if(game.activeQuestion?.mode==="closest")game.stopClock();
     game.clampScores();
     for(const team of game.teams) team.connected=false;
     if(!["lobby","ended"].includes(game.phase)) game.paused=true;
@@ -192,13 +193,17 @@ export class GameEngine {
   }
   private completeStats(skipped=false) { const record=this.trackQuestion();if(record){record.resolved=true;record.skipped ||= skipped;} }
 
-  private duration() { return this.activeQuestion?.mode === "closest" ? 30000 : 15000; }
+  private duration() { return this.activeQuestion?.mode === "closest" ? 0 : 15000; }
   private resetClock() { this.clock={kind:null,remainingMs:this.duration(),deadline:null,questionRemainingMs:this.duration(), warningId:null}; this.imageRevealStage=0; this.buzzElapsedMs=0;this.buzzWindowStartedAt=null; }
   private freezeClock(now=Date.now()) { if(this.clock.deadline!==null)this.clock.remainingMs=Math.max(0,this.clock.deadline-now);this.clock.deadline=null; }
   private stopClock() { this.freezeClock();this.freezeBuzzWindow();this.clock.kind=null; }
-  private armClock(kind: "question" | "answer", milliseconds:number) { this.clock.kind=kind;this.clock.remainingMs=milliseconds;this.clock.deadline=this.paused?null:Date.now()+milliseconds; }
+  private armClock(kind: "question" | "answer", milliseconds:number) {
+    if(kind==="question" && this.activeQuestion?.mode==="closest") {this.stopClock();this.clock.remainingMs=0;this.clock.questionRemainingMs=0;this.clock.warningId=null;return;}
+    this.clock.kind=kind;this.clock.remainingMs=milliseconds;this.clock.deadline=this.paused?null:Date.now()+milliseconds; }
   private clockSnapshot() { return {...this.clock,remainingMs:this.clock.deadline===null?this.clock.remainingMs:Math.max(0,this.clock.deadline-Date.now())}; }
   tick(now=Date.now()): boolean {
+    // Also discard old persisted deadlines when upgrading an in-progress round.
+    if(this.activeQuestion?.mode==="closest" && this.clock.kind==="question") {this.stopClock();return false;}
     if(this.paused || this.clock.deadline===null || now<this.clock.deadline)return false;
     const kind=this.clock.kind;this.clock.remainingMs=0;this.clock.deadline=null;
     if(kind==="answer") {

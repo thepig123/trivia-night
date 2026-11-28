@@ -105,6 +105,7 @@ test("playoff private choice and nearest-number rounds award one each and reject
   for(const mode of ["private_choice","closest"] as const){
     const {game,first,b,c,d}=playoffGame();const q=game.activeQuestion!;q.mode=mode;q.answer=mode==="closest"?"100":"A";q.choices=["A","B"];
     game.startReading();game.openBuzzers();game.submitFriendAnswer(first.id,q.answer);assert.equal(game.friendAnswers[first.id],undefined);
+    if(mode==="closest"){assert.equal(game.clock.deadline,null);assert.equal(game.tick(Date.now()+600000),false);}
     game.submitFriendAnswer(b.id,mode==="closest"?"90":"A");game.submitFriendAnswer(c.id,mode==="closest"?"110":"A");game.submitFriendAnswer(d.id,mode==="closest"?"200":"B");
     assert.equal(game.toPublicState().revealedQuestion,null);game.revealFriendAnswers();
     assert.equal(game.playoffState!.scores[b.id],1);assert.equal(game.playoffState!.scores[c.id],1);assert.equal(game.playoffState!.scores[d.id],0);

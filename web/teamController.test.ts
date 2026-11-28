@@ -72,7 +72,7 @@ test("pausing an adjudication shows PAUSE instead of the active answering highli
 test("closest rounds render a numeric form with no buzzer and lock after submission",()=>{
   const pool=questions.map(q=>({...q,mode:"closest" as const,answer:"100"}));
   const game=new GameEngine("GUESS",pool);const team=game.addTeam("Alpha");game.activateCurrentNode();game.startReading();game.openBuzzers();
-  const form=render(game,team.id);assert.match(form,/Deres tall/);assert.match(form,/Lås svaret/);assert.doesNotMatch(form,/buzzer-wrap/);
+  const form=render(game,team.id);assert.match(form,/Deres tall/);assert.match(form,/Lås svaret/);assert.match(form,/Ingen tidsfrist/);assert.doesNotMatch(form,/buzzer-wrap/);
   game.submitFriendAnswer(team.id,"99");const submitted=render(game,team.id);assert.match(submitted,/Svar levert og låst/);assert.match(submitted,/disabled/);
 });
 

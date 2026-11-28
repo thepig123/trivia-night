@@ -527,7 +527,7 @@ function closestGame() {
 }
 test("closest guesses stay private, lock on submission, and tied nearest teams share full points",()=>{
   const {game,a,b,c}=closestGame();
-  assert.equal(game.clock.questionRemainingMs,30000);assert.equal(game.registerBuzz(a.id),false);
+  assert.equal(game.clock.kind,null);assert.equal(game.clock.deadline,null);assert.equal(game.registerBuzz(a.id),false);
   game.submitFriendAnswer(a.id,"not a number");assert.equal(game.friendAnswers[a.id],undefined);
   game.submitFriendAnswer(a.id,"90");game.submitFriendAnswer(a.id,"100");assert.equal(game.friendAnswers[a.id],"90");
   game.submitFriendAnswer(b.id,"110");game.submitFriendAnswer(c.id,"70");
@@ -538,13 +538,34 @@ test("closest guesses stay private, lock on submission, and tied nearest teams s
   assert.equal(game.toPublicState().revealedQuestion?.results?.filter(row=>row.correct).length,2);
   game.dismissQuestionCard();game.revealQuestion();assert.equal(game.toPublicState().revealedQuestion?.results?.length,3);
 });
-test("closest decimal ties work and timeout resolves only submitted answers",()=>{
-  const {game,a,b}=closestGame();game.activeQuestion!.answer="0,2";
-  game.submitFriendAnswer(a.id,"0,1");game.submitFriendAnswer(b.id,"0.3");
-  game.pause();const remaining=game.clock.remainingMs;assert.ok(remaining>15000);
-  const restored=BaseGameEngine.restore(game.exportState());assert.ok(restored.clock.remainingMs>15000);
-  game.resume();game.tick(game.clock.deadline!+1);
-  assert.equal(a.score,600);assert.equal(b.score,600);assert.equal(game.activeQuestion,null);
+test("closest answers remain open past the old deadline, through pause and recovery, until the host reveals",()=>{
+  const {game,a,b,c}=closestGame();game.activeQuestion!.answer="0,2";
+  game.submitFriendAnswer(a.id,"0,1");
+  assert.equal(game.tick(Date.now()+600000),false);
+  assert.equal(game.phase,"buzzing");assert.equal(game.toPublicState().revealedQuestion,null);
+  game.pause();game.submitFriendAnswer(b.id,"0.3");assert.equal(game.friendAnswers[b.id],undefined);
+  const restored=BaseGameEngine.restore(game.exportState());
+  restored.resume();restored.setConnected(b.id,true);restored.setConnected(c.id,true);
+  assert.equal(restored.clock.kind,null);assert.equal(restored.clock.deadline,null);
+  assert.equal(restored.tick(Date.now()+600000),false);
+  restored.submitFriendAnswer(b.id,"0.3");assert.equal(restored.friendAnswers[b.id],"0.3");
+  restored.revealFriendAnswers();
+  assert.equal(restored.teams.find(t=>t.id===a.id)!.score,600);assert.equal(restored.teams.find(t=>t.id===b.id)!.score,600);
+  assert.equal(restored.teams.find(t=>t.id===c.id)!.score,0);
+  restored.submitFriendAnswer(c.id,"0.2");assert.notEqual(restored.friendAnswers[c.id],"0.2");
+  restored.undo();restored.resume();assert.equal(restored.phase,"buzzing");assert.equal(restored.clock.deadline,null);
+  restored.submitFriendAnswer(c.id,"0.2");assert.equal(restored.friendAnswers[c.id],"0.2");
+});
+test("closest legacy saved deadlines are discarded on recovery and live ticks",()=>{
+  const {game,a}=closestGame();
+  const saved=game.exportState() as any;
+  saved.clock={kind:"question",remainingMs:1,deadline:null,questionRemainingMs:1,warningId:null};
+  const restored=BaseGameEngine.restore(saved);restored.resume();restored.setConnected(a.id,true);
+  assert.equal(restored.clock.kind,null);assert.equal(restored.clock.deadline,null);
+  restored.submitFriendAnswer(a.id,"99");assert.equal(restored.friendAnswers[a.id],"99");
+  game.clock={...game.clock,kind:"question",deadline:Date.now()-1,remainingMs:0};
+  assert.equal(game.tick(),false);assert.equal(game.phase,"buzzing");
+  game.submitFriendAnswer(a.id,"98");assert.equal(game.friendAnswers[a.id],"98");
 });
 test("closest rounds score finalists, reject spectators and retain result rows",()=>{
   const {game,a,b,c}=closestGame();game.skipQuestion();game.teams[0].score=1;game.finishRoutePhase();
