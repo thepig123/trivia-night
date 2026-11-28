@@ -536,3 +536,18 @@ separately. Saved accumulated buzzer-window time survives recovery, with paused
 or offline recovery time excluded. Existing events without a history begin
 tracking from this version; old reactions cannot be reconstructed. Head-start
 bonuses and manual score changes are not recorded as correct answers.
+
+
+## Preparing custom questions
+
+In the question editor, **Inkluder i aktiv kveldspakke** defaults on for new
+questions and duplicates. Existing questions retain their membership when
+opened. Removing a question from the pack also clears its qualification/finale
+reservation in that pack. Drafts can stay in a pack while you prepare them;
+only **PICK + Klar** questions enter a new game.
+
+For a questions-only CSV/JSON import, the review panel offers to include newly
+added IDs in the current pack. Existing questions keep their pack membership.
+Full-bank imports retain their existing pack-import behavior. Import review
+still lists added and changed IDs before saving. Keep photos and private Gutta
+content in the private bank and uploaded media rather than the public repository.

@@ -30,6 +30,15 @@ export function uniqueId(): string {
 export function newQuestion(): BankQuestion {
   return {id:`CUSTOM-${uniqueId()}`,category:"Gutta",subcategory:"",tier:"T3",prompt:"",answer:"",acceptedAlternatives:[],hostNote:"",status:"unused",format:"text",selection:"UNREVIEWED",readiness:"draft",source:"custom",sourceUrl:"",assetBrief:"",notes:"",originalFormat:"",mode:"buzzer"};
 }
+/** Keep reserved questions inside their pack and clear reservations when removing them. */
+export function setPackMembership(pack: QuestionPack, questionIds: string[], included: boolean): QuestionPack {
+  const changed=new Set(questionIds);
+  return included
+    ? {...pack,questionIds:[...new Set([...pack.questionIds,...questionIds])]}
+    : {...pack,questionIds:pack.questionIds.filter(id=>!changed.has(id)),
+      finalQuestionIds:(pack.finalQuestionIds??[]).filter(id=>!changed.has(id)),
+      playoffQuestionIds:(pack.playoffQuestionIds??[]).filter(id=>!changed.has(id))};
+}
 // RFC 4180-style parser: quoted newlines, commas and doubled quotes are preserved.
 export function parseCsv(text: string): string[][] {
   const header = text.replace(/^\uFEFF/, "").split(/\r?\n/,1)[0];

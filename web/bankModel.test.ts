@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newQuestion, exportCsv, importQuestions, mergeQuestions, parseCsv } from "./src/lib/bankModel.js";
+import { newQuestion, exportCsv, importQuestions, mergeQuestions, parseCsv, setPackMembership } from "./src/lib/bankModel.js";
 
 test("spreadsheet CSV round-trip keeps multiline notes, Unicode, choices and media", () => {
   const q={...newQuestion(),id:"GUT-001",prompt:'Hvem sa "hei, gutta"?\n🧊',answer:"Rune",acceptedAlternatives:["R"],choices:["Rune","Lasse"],notes:"Linje 1\nLinje 2; og komma,",media:{type:"image" as const,url:"/media/photo.jpg"}};
@@ -37,4 +37,15 @@ test("pack overview keeps playoff and grand-final reservations out of main cover
   const pack={id:"P",name:"Evening",questionIds:["M","Q","F"],playoffQuestionIds:["Q"],finalQuestionIds:["F"]};
   const summary=packSummary({version:1,revision:1,questions:[{...q,id:"M"},{...q,id:"Q"},{...q,id:"F"}],packs:[pack],activePackId:"P"},pack);
   assert.deepEqual(summary.route.map(q=>q.id),["M"]);assert.deepEqual(summary.playoff.map(q=>q.id),["Q"]);assert.deepEqual(summary.final.map(q=>q.id),["F"]);
+});
+
+
+test("content editing adds questions without duplicates and removes reservations with pack membership",()=>{
+  const pack={id:"P",name:"Evening",questionIds:["A","F","Q"],finalQuestionIds:["F"],playoffQuestionIds:["Q"]};
+  const included=setPackMembership(pack,["A","NEW","NEW"],true);
+  assert.deepEqual(included.questionIds,["A","F","Q","NEW"]);
+  assert.deepEqual(included.finalQuestionIds,["F"]);assert.deepEqual(included.playoffQuestionIds,["Q"]);
+  const removed=setPackMembership(included,["F","Q"],false);
+  assert.deepEqual(removed.questionIds,["A","NEW"]);assert.deepEqual(removed.finalQuestionIds,[]);assert.deepEqual(removed.playoffQuestionIds,[]);
+  assert.deepEqual(pack.questionIds,["A","F","Q"]);
 });

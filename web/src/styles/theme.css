@@ -641,7 +641,7 @@ button {
 .bank-table {width:100%;border-collapse:collapse;font-size:.83rem;}
 .bank-table th {position:sticky;top:0;background:#2c2341;z-index:1;text-align:left;padding:14px;}
 .bank-table td {padding:13px;border-bottom:1px solid #ffffff15;vertical-align:top;}
-.bank-table td:nth-child(3) {min-width:180px;max-width:450px;line-height:1.5;}
+.bank-table td:nth-child(5) {min-width:180px;max-width:450px;line-height:1.5;}
 .bank-table td:last-child button {margin-bottom:6px;}
 .bank-archived {opacity:.55;}
 .bank-pill {display:inline-block;border-radius:6px;padding:3px 7px;font-size:.7rem;background:#ffffff15;}
