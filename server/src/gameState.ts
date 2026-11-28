@@ -28,6 +28,7 @@ export class GameEngine {
   roomCode: string;
   gameId: string;
   isTestRoom = false;
+  practice: HostGameState["practice"];
   eventMode = false;
   feedback: GameFeedback | null = null;
   startedAt: number | null = null;
@@ -79,6 +80,23 @@ export class GameEngine {
     this.map = generateRouteMap(this.routePool());
   }
 
+  startPractice(perCategory: 1 | 2) {
+    if (this.phase !== "lobby" || !this.questionPool.length || this.teams.length !== 4) throw new Error("Testrommet trenger spørsmål og fire testlag.");
+    this.isTestRoom = true;
+    this.eventMode = false;
+    this.practice = {perCategory, categories:[...new Set(this.questionPool.map(q=>q.category))].map(name=>({name,count:this.questionPool.filter(q=>q.category===name).length}))};
+    this.lobby.title = "Testmodus · quiz med gutta";
+    this.reservedFinalQuestionIds = []; this.reservedPlayoffQuestionIds = []; this.reservedDuelQuestionIds = [];
+    const ids=this.teams.map(t=>t.id);
+    for(const q of this.questionPool)q.status="used";
+    // Reuse the ordinary question lifecycle, buzzer judging and private answers.
+    // This queue has no qualification thresholds or sudden-death questions.
+    this.finalState = {finalists:ids,questionIds:this.questionPool.map(q=>q.id),currentIndex:0,scores:Object.fromEntries(ids.map(id=>[id,0])),roundPhase:"ready",winnerIds:[],suddenDeath:false,resultNote:null};
+    this.activeQuestion=this.questionPool[0]; this.activeNodeId=null;
+    this.phase="final";
+    this.log("Separat kategoritest startet. Hovedspillet og spørsmålsbanken påvirkes ikke.");
+  }
+
   exportState(): Record<string, unknown> {
     const state=JSON.parse(JSON.stringify(this));
     if(state.clock.deadline!==null)state.clock.remainingMs=Math.max(0,state.clock.deadline-Date.now());
@@ -124,7 +142,7 @@ export class GameEngine {
     this.log(`Angret: ${previous.label}. Spillet er satt på pause for kontroll.`);
   }
   replaceQuestion(): boolean {
-    if(!this.activeQuestion || !["map","reading","buzzing","adjudicating","dead_question","final","playoff"].includes(this.phase))return false;
+    if(this.practice || !this.activeQuestion || !["map","reading","buzzing","adjudicating","dead_question","final","playoff"].includes(this.phase))return false;
     const pool=(this.phase==="final"?this.questionPool:this.phase==="playoff"?this.playoffPool():this.routePool()).filter(q=>q.status==="unused");
     const replacement=pool.find(q=>q.tier===this.activeQuestion!.tier&&q.category===this.activeQuestion!.category)??pool.find(q=>q.tier===this.activeQuestion!.tier)??pool[0];
     if(!replacement)return false;
@@ -852,6 +870,11 @@ export class GameEngine {
       final.currentIndex = next;
       this.activeQuestion = this.questionPool.find(q=>q.id===final.questionIds[next]) ?? null;
     } else {
+      if(this.practice) {
+        this.stopClock();this.phase="ended";this.feedback=null;this.revealedQuestion=null;
+        this.activeQuestion=null;this.buzzOrder=[];this.lockedOutTeamIds=[];
+        this.log("Kategoritesten er ferdig. Ingen endringer i hovedspillet.");return;
+      }
       const scores = final.finalists.map(id=>final.scores[id]);
       if (new Set(scores).size > 1 || final.finalists.length < 2) { this.endFinal(); return; }
       const unused = this.questionPool.filter(q=>q.status==="unused");
@@ -891,6 +914,7 @@ export class GameEngine {
     return {
       roomCode: this.roomCode,
       isTestRoom: this.isTestRoom,
+      practice: this.practice,
       eventMode: this.eventMode,
       feedback: this.feedback,
       lobby: this.lobby,
@@ -912,7 +936,7 @@ export class GameEngine {
       qualificationPurpose: this.qualificationPurpose,
       statistics: summarizeStats(this.questionHistory,this.teams),
       eventLog: this.eventLog,
-      questionPoolRemaining: this.routePool().filter((q) => q.status === "unused").length,
+      questionPoolRemaining: this.practice ? Math.max(0,this.finalState!.questionIds.length-this.finalState!.currentIndex-(this.finalState!.roundPhase==="resolved"?1:0)) : this.routePool().filter((q) => q.status === "unused").length,
       questionPoolTotal: this.questionPool.length,
       friendAnswers: this.friendAnswers,
       startedAt: this.startedAt,
@@ -922,7 +946,7 @@ export class GameEngine {
       canDismissQuestionCard: this.revealedQuestion !== null,
       canUndo: this.undoHistory.length > 0,
       undoLabel: this.undoHistory.at(-1)?.label ?? null,
-      canReplaceQuestion: !!this.activeQuestion && (this.phase === "final" ? this.questionPool : this.phase === "playoff" ? this.playoffPool() : this.routePool()).some(q=>q.status==="unused"),
+      canReplaceQuestion: !this.practice && !!this.activeQuestion && (this.phase === "final" ? this.questionPool : this.phase === "playoff" ? this.playoffPool() : this.routePool()).some(q=>q.status==="unused"),
       finalCandidateIds: this.finalCandidateIds,
       legalNextNodeIds: this.phase === "route_choice" ? legalNextNodeIds(this.map) : [],
     };
@@ -933,6 +957,7 @@ export class GameEngine {
     return {
       roomCode: this.roomCode,
       isTestRoom: this.isTestRoom,
+      practice: this.practice,
       eventMode: this.eventMode,
       feedback: this.feedback,
       lobby: this.lobby,

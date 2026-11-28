@@ -45,6 +45,7 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
       {!connected && <div role="status" className="error-banner">Mistet forbindelsen. Kobler til igjen…</div>}
       {publicState?.paused && <div role="status" className="error-banner">Spillet er satt på pause. Venter på at verten fortsetter spillet.</div>}
       {lastError && <div role="alert" className="error-banner">{lastError}</div>}
+      {publicState?.practice&&<div className="bank-notice">TESTMODUS · eget rom · ingen poeng i hovedspillet</div>}
       {publicState?.isTestRoom && testControllers?.length>0 && <label className="field">Styr testlag<select value={teamId} onChange={e=>{const session=testControllers.find((s:any)=>s.teamId===e.target.value);if(session)send({type:"team:resume",roomCode:session.roomCode,teamId:session.teamId,sessionToken:session.sessionToken});}}>{testControllers.map((s:any)=><option key={s.teamId} value={s.teamId}>{s.teamName}</option>)}</select></label>}
       <div style={{ width: "100%", maxWidth: 480, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div>
@@ -60,7 +61,7 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
       </div>
 
       {inPlayoff && <PlayoffSummary state={publicState}/>}
-      {publicState?.phase === "ended" ? <div className="qualified-card"><strong>{publicState.finalState.winnerIds.includes(teamId) ? "🏆 GRATULERER!" : "SPILLET ER FERDIG"}</strong><span>{publicState.finalState.winnerIds.map((id:string)=>publicState.teams.find((t:any)=>t.id===id)?.name).join(" og ")} vant.</span></div> : inFinal && !isFinalist ? <div className="qualified-card"><strong>FINALE</strong><span>Følg finalen på TV.</span></div> : inPlayoff && !isContender && !qualified ? <div className="qualified-card"><strong>{publicState.playoffState?.safeTeamIds?.includes(teamId)?"KLAR FOR DUELLEN":"UTE AV KVALIFISERINGEN"}</strong><span>Følg kampen om andreplassen på TV.</span></div> : qualified ? <div className="qualified-card"><strong>FINALIST</strong><span>Finaleplassen er sikret. Følg kampen mellom de andre lagene.</span></div> : isControlling ? (
+      {publicState?.practice&&publicState.phase==="ended"?<div className="qualified-card"><strong>KATEGORITESTEN ER FERDIG</strong><span>Hovedspillet er uendret.</span></div>:publicState?.phase === "ended" ? <div className="qualified-card"><strong>{publicState.finalState.winnerIds.includes(teamId) ? "🏆 GRATULERER!" : "SPILLET ER FERDIG"}</strong><span>{publicState.finalState.winnerIds.map((id:string)=>publicState.teams.find((t:any)=>t.id===id)?.name).join(" og ")} vant.</span></div> : inFinal && !isFinalist ? <div className="qualified-card"><strong>FINALE</strong><span>Følg finalen på TV.</span></div> : inPlayoff && !isContender && !qualified ? <div className="qualified-card"><strong>{publicState.playoffState?.safeTeamIds?.includes(teamId)?"KLAR FOR DUELLEN":"UTE AV KVALIFISERINGEN"}</strong><span>Følg kampen om andreplassen på TV.</span></div> : qualified ? <div className="qualified-card"><strong>FINALIST</strong><span>Finaleplassen er sikret. Følg kampen mellom de andre lagene.</span></div> : isControlling ? (
         <div className="map-choice-wrap">
           <h3>Velg rute</h3>
           <p>{publicState.paused ? "Rutevalget fortsetter når verten opphever pausen." : !connected ? "Kobler til igjen før dere kan velge rute…" : "Velg mellom de lysende kategoriene."}</p>
@@ -82,7 +83,7 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
         </div>
       ) : (
         <>
-          {!inPlayoff && publicState?.map && <RouteMap map={publicState.map} legalNodeIds={publicState.legalNextNodeIds} />}
+          {!inPlayoff && !inFinal && publicState?.map && <RouteMap map={publicState.map} legalNodeIds={publicState.legalNextNodeIds} />}
           {phase === "route_choice" ? <div className="qualified-card"><strong>NESTE RUTE VELGES</strong><span>{publicState.teams.find((t: any) => t.id === publicState.controllingTeamId)?.name ?? "Verten"} velger veien videre.</span></div> : <div className="buzzer-wrap">
             <button
               className={buzzerClass}

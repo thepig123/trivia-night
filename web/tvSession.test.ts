@@ -20,3 +20,9 @@ test("local test controller links preserve all four sessions without putting cre
   assert.throws(()=>parseTestControllers(JSON.stringify(sessions.slice(0,1))));
   assert.equal(localTestingHost("localhost"),true);assert.equal(localTestingHost("192.168.1.20"),false);
 });
+
+import { sessionKeys } from "./src/lib/sessionKeys.js";
+test("practice sessions use separate keys for host, phone, TV and controller tokens",()=>{
+  const main=Object.values(sessionKeys(false)),practice=Object.values(sessionKeys(true));
+  assert.ok(practice.every(key=>!main.includes(key)));
+});

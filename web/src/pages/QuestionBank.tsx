@@ -1,5 +1,6 @@
 import { isGutta, isMovieGuess, questionPoints } from "../types";
 import { useEffect, useState } from "react";
+import QuestionAudio from "../components/QuestionAudio";
 import ProgressiveImage from "../components/ProgressiveImage";
 import PackOverview from "../components/PackOverview";
 import { FORMAT_LABELS, FORMATS, uniqueId, READY_LABELS, newQuestion, readyProblems, isPlayable, setPackMembership, exportCsv, importQuestions, mergeQuestions } from "../lib/bankModel";
@@ -82,7 +83,7 @@ export default function QuestionBank() {
     if (await save(next,includeInPack ? `Spørsmålet er lagret i «${pack.name}». Bare PICK + Klar trekkes i spillet.` : "Spørsmålet er lagret utenfor den aktive pakken.")) {setDraft(null);setOriginalId(null);}
   }
   return <main className="bank-shell">
-    <header className="bank-heading"><div><a href="/host">← Vertspanel</a><h1>Spørsmålsbanken</h1><p>Forbered innholdet her. Nye rom får en egen kopi av den aktive kveldspakken.</p></div><div className="bank-actions"><button disabled={busy||!!draft} onClick={()=>{setDraft(newQuestion());setOriginalId(null);setIncludeInPack(true);}}>＋ Nytt spørsmål</button><button disabled={busy||!!draft} onClick={()=>void load()}>Last inn på nytt</button><button disabled={busy||!!draft||!!incoming} onClick={()=>{sessionStorage.removeItem("trivia-bank-key");setKey("");setBank(null);}}>Lås banken</button></div></header>
+    <header className="bank-heading"><div><a href="/host">← Vertspanel</a><h1>Spørsmålsbanken</h1><p>Forbered innholdet her. Nye rom får en egen kopi av den aktive kveldspakken.</p></div><div className="bank-actions"><a className="btn teal" href="/host?practice=1" target="trivia-practice-host">Test 1–2 per kategori ↗</a><button disabled={busy||!!draft} onClick={()=>{setDraft(newQuestion());setOriginalId(null);setIncludeInPack(true);}}>＋ Nytt spørsmål</button><button disabled={busy||!!draft} onClick={()=>void load()}>Last inn på nytt</button><button disabled={busy||!!draft||!!incoming} onClick={()=>{sessionStorage.removeItem("trivia-bank-key");setKey("");setBank(null);}}>Lås banken</button></div></header>
     {bank.questions.length===0 && <div className="bank-notice">Banken er tom. Importer den private spørsmålsbank-filen via CSV / JSON nedenfor, eller opprett et nytt spørsmål.</div>}
     {error && <div role="alert" className="error-banner">{error}</div>}{notice && <div role="status" className="bank-notice">{notice}</div>}
     <section className="bank-pack panel"><div><label>Aktiv kveldspakke<select value={bank.activePackId} disabled={busy||!!draft} onChange={e=>void save({...bank,activePackId:e.target.value},"Aktiv pakke endret for nye rom.")}>{bank.packs.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><strong>{readyCount} spillbare / {pack.questionIds.length} i pakken</strong>
@@ -119,7 +120,7 @@ function QuestionPreview({question:q,surface}:{question:BankQuestion;surface:"tv
   const media = reveal ? q.revealMedia ?? q.media : q.media;
   return <div className={`bank-preview bank-preview--${surface}`}><small>{surface==="host"?"Privat vertsskjerm":surface==="phone"?"Lagets mobil":"Felles TV"} · {q.category} · {questionPoints(q,surface==="tv"?stage:0)} poeng</small>
     {surface!=="phone"&&<p>{q.prompt||"Spørsmålsteksten vises her"}</p>}
-    {surface!=="phone"&&media?.url&&(media.type==="image"?q.format==="progressive_image"&&!reveal&&surface==="tv"?<ProgressiveImage src={media.url} stage={stage} pixelated={q.media?.effect==="pixelated"}/>:<img className={surface==="tv"&&!reveal?`question-image--${q.media?.effect??"none"}`:undefined} src={media.url} alt="Ledetråd"/>:<audio controls src={media.url}/>)}
+    {surface!=="phone"&&media?.url&&(media.type==="image"?q.format==="progressive_image"&&!reveal&&surface==="tv"?<ProgressiveImage src={media.url} stage={stage} pixelated={q.media?.effect==="pixelated"}/>:<img className={surface==="tv"&&!reveal?`question-image--${q.media?.effect??"none"}`:undefined} src={media.url} alt="Ledetråd"/>:<QuestionAudio key={media.url} src={media.url}/>)}
     {surface==="phone"&&(q.format==="closest"?<label>Deres tall<input disabled placeholder="Privat tallgjetting"/></label>:q.format==="private_choice"?<div>{q.choices?.map((c,i)=><button key={i} disabled>{c||"Tomt alternativ"}</button>)}</div>:<button className="buzzer" disabled>BUZZ</button>)}
     {(surface==="host"||reveal)&&<p><b>Fasit:</b> {q.answer}{surface==="host"&&<><br/><small>{q.hostNote}</small></>}</p>}
     {surface==="tv"&&q.format==="progressive_image"&&<button onClick={()=>setStage((stage+1)%4)}>Test bildetrinn · {stage+1}/4</button>}

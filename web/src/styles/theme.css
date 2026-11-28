@@ -762,3 +762,6 @@ summary { cursor: pointer; padding: 8px 0; }
 /* Native clue effects preserve the original file for answer reveal. */
 .tv-question__image--silhouette,.question-image--silhouette {filter:brightness(0) invert(1);}
 .tv-question__image--partial,.question-image--partial {clip-path:inset(0 46% 0 0);}
+
+.question-audio {display:flex;gap:.75rem;align-items:center;justify-content:center;flex-wrap:wrap;margin:1rem 0;}
+.question-audio .btn {width:auto;}

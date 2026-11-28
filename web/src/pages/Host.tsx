@@ -9,10 +9,12 @@ import { useGameSocket } from "../lib/ws";
 import { TierLegend } from "../components/RouteMap";
 
 export default function Host() {
+  const practiceView=new URLSearchParams(window.location.search).get("practice")==="1";
+  const [practiceCount,setPracticeCount]=useState<1|2>(2);
   const { connected, hostState, roomCode, send, lastError, testControllers, events } = useGameSocket("host");
   const pendingController=useRef<Window|null>(null);
   useEffect(()=>{
-    if(testControllers.length && pendingController.current){pendingController.current.location.replace(testControllerUrl(testControllers,window.location.origin));pendingController.current=null;}
+    if(testControllers.length && pendingController.current){pendingController.current.location.replace(testControllerUrl(testControllers,window.location.origin,practiceView));pendingController.current=null;}
   },[testControllers]);
   useEffect(()=>{if(lastError && pendingController.current){pendingController.current.close();pendingController.current=null;}},[lastError]);
   const [created, setCreated] = useState(false);
@@ -32,7 +34,15 @@ export default function Host() {
         {lastError && <div className="error-banner">{lastError}</div>}
         <div className="panel">
           <a className="btn ghost" href="/questions">Åpne spørsmålsbanken</a>
+          {!practiceView&&<a className="btn teal" href="/host?practice=1" target="trivia-practice-host">Test 1–2 spørsmål per kategori ↗</a>}
+          {practiceView&&<><h2>Separat kategoritest</h2><p>Spillbare spørsmål fra den aktive pakken kopieres til et eget rom. Poeng, statistikk, brukte spørsmål og det lagrede hovedspillet påvirkes ikke.</p><label className="field">Spørsmål per kategori<select value={practiceCount} onChange={e=>setPracticeCount(Number(e.target.value) as 1|2)}><option value={1}>1 · rask gjennomgang</option><option value={2}>2 · flere formater</option></select></label></>}
+
           <label className="field">Redaktørnøkkel<input type="password" value={editorKey} onChange={e=>setEditorKey(e.target.value)} autoComplete="off" placeholder="Fra serverterminalen"/></label>
+          {practiceView?<button className="btn teal" disabled={!connected||!editorKey} onClick={()=>{
+            pendingController.current=window.open("about:blank","trivia-practice-controller");
+            sessionStorage.setItem("trivia-bank-key",editorKey);
+            send({type:"host:create_room",adminKey:editorKey,practiceCount});
+          }}>Start kategoritest · 4 testlag</button>:<>
           <button className="btn violet" disabled={!connected || !editorKey} onClick={() => {sessionStorage.setItem("trivia-bank-key",editorKey);send({ type: "host:create_room", adminKey:editorKey });}}>
             Opprett nytt øvingsrom
           </button>
@@ -46,6 +56,7 @@ export default function Host() {
             sessionStorage.setItem("trivia-bank-key",editorKey);
             send({type:"host:create_room",adminKey:editorKey,testMode:true});
           }}>Opprett testrom · 4 lag + kontroller</button>}
+          </>}
         </div>
       </div>
     );
@@ -61,7 +72,9 @@ function AdminPanel({ state, roomCode, send, connected, lastError, testControlle
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
-        {state.isTestRoom && <div className="card"><b>Lokalt testrom · 4 lag</b><p>Én kontroller kan bytte mellom alle testlagene.</p>{testControllers.length>0&&<a href={testControllerUrl(testControllers,window.location.origin)} target="trivia-test-controller">Åpne testkontroller ↗</a>}</div>}
+        {state.isTestRoom && <div className="card"><b>{state.practice?"Kategoritest · 4 testlag":"Lokalt testrom · 4 lag"}</b><p>Én kontroller kan bytte mellom alle testlagene.</p>{testControllers.length>0&&<a href={testControllerUrl(testControllers,window.location.origin,!!state.practice)} target={state.practice?"trivia-practice-controller":"trivia-test-controller"}>Åpne testkontroller ↗</a>}</div>}
+        {state.practice&&<div className="card"><b>Eget testrom · ingen endringer i hovedspillet</b><p>{state.practice.categories.map((c:any)=>`${c.name} (${c.count})`).join(" · ")}</p><a href={`/tv?practice=1&room=${roomCode}`} target="trivia-practice-tv" rel="noreferrer">Åpne test-TV ↗</a><p><a href="/host" target="_blank" rel="noreferrer">Til hovedspillet ↗</a></p></div>}
+        {!state.practice&&<a href="/host?practice=1" target="trivia-practice-host">Test kategoriene i eget rom ↗</a>}
         {state.eventMode && <div className="bank-notice">Spillkveld · automatisk lagring aktiv</div>}
         <a href="/questions" target="_blank" rel="noreferrer">Spørsmålsbank ↗</a>
         <div>
@@ -92,9 +105,9 @@ function AdminPanel({ state, roomCode, send, connected, lastError, testControlle
         <div className="card">
           <h3 style={{ marginBottom: 10, fontSize: "1rem" }}>Fremdrift</h3>
           <div style={{ fontSize: "0.85rem", opacity: 0.75 }}>
-            Etappe: {state.map.currentStep}
+            {state.practice?"Kategoritest":"Etappe"}: {state.practice?`${state.practice.categories.length} kategorier`:state.map.currentStep}
             <br />
-            Poengmål: {state.targetScore.toLocaleString()}
+            {state.practice?"Kun testpoeng":`Poengmål: ${state.targetScore.toLocaleString()}`}
             <br />
             Spørsmål igjen: {state.questionPoolRemaining} / {state.questionPoolTotal}
           </div>
@@ -102,10 +115,10 @@ function AdminPanel({ state, roomCode, send, connected, lastError, testControlle
 
         <TierLegend />
 
-        <div className="target-control">
+        {!state.practice&&<div className="target-control">
           <span>Poengmål for finale</span><strong>{state.targetScore.toLocaleString()}</strong>
           <div><button disabled={!connected || state.targetScore<=1000 || !["lobby","map","route_choice"].includes(state.phase)} onClick={() => rc("host:set_target", { targetScore: state.targetScore - 500 })}>−500</button><button disabled={!connected || state.targetScore>=20000 || !["lobby","map","route_choice"].includes(state.phase)} onClick={() => rc("host:set_target", { targetScore: state.targetScore + 500 })}>+500</button></div>
-        </div>
+        </div>}
 
         <div className="card" style={{ flex: 1 }}>
           <h3 style={{ marginBottom: 10, fontSize: "1rem" }}>Hendelseslogg</h3>
@@ -132,12 +145,12 @@ function AdminPanel({ state, roomCode, send, connected, lastError, testControlle
         {state.phase === "route_choice" && <details className="card"><summary>Overstyr rutevalg</summary><p>Bruk dette hvis laget trenger hjelp eller har mistet forbindelsen.</p><div className="control-row">{state.legalNextNodeIds.map((id: string) => {const node=state.map.nodes.find((n: any)=>n.id===id);return <button key={id} disabled={!connected||state.paused} onClick={()=>rc("host:choose_route",{nodeId:id})}>{node.category} · {questionPoints(node)} poeng</button>;})}</div></details>}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h2 style={{ textTransform: "uppercase", letterSpacing: "0.04em" }}>
-            Fase: <span style={{ color: "var(--teal)" }}>{state.phase}</span>
+            {state.practice?"Teststatus":"Fase"}: <span style={{ color: "var(--teal)" }}>{state.practice?(state.phase==="ended"?"Ferdig":"Spørsmålsrunde"):state.phase}</span>
           </h2>
           {state.paused && <span className="chip" style={{ background: "var(--coral)" }}>PAUSE</span>}
         </div>
 
-        {state.phase === "qualification" ? <QualificationPanel state={state} roomCode={roomCode} send={send}/> : state.finalState ? (
+        {state.practice ? <PracticePanel state={state} roomCode={roomCode} send={send}/> : state.phase === "qualification" ? <QualificationPanel state={state} roomCode={roomCode} send={send}/> : state.finalState ? (
           <FinalPanel state={state} roomCode={roomCode} send={send} />
         ) : state.phase === "playoff" ? <section className="card"><PlayoffSummary state={state}/>{state.activeQuestion&&<div className="question-box"><h3>{state.activeQuestion.prompt}</h3><p><b>Fasit:</b> {state.activeQuestion.answer}</p><p>{state.activeQuestion.hostNote}</p><small>Alle spørsmål teller ett riktig svar, uansett kategori og nivå. Feil gir null.</small></div>}<details><summary>Hopp over kvalifiseringsspørsmål</summary><p>Et ubesvart spørsmål teller med i settet. Bruk «Bytt aktivt spørsmål» hvis spørsmålet ikke kan brukes.</p><button className="btn ghost" disabled={state.paused} onClick={()=>rc("host:skip_question")}>Hopp over · ingen riktige</button></details></section> : (
           <>
@@ -260,4 +273,13 @@ function EliminationSelection({state,send,roomCode}:any) {
   const safe:string[]=state.playoffState?.safeTeamIds??[];
   const [selected,setSelected]=useState<string[]>(safe);
   return <section className="card"><PlayoffSummary state={state}/><h2>Avgjør duellplassene</h2><p>Ingen nye spørsmål tilgjengelig. Gjennomfør et muntlig omspill mellom lagene som står likt. Lag som allerede er videre beholder plassen.</p>{state.teams.filter((t:any)=>state.finalCandidateIds.includes(t.id)).map((t:any)=><label key={t.id} style={{display:"block",padding:12}}><input type="checkbox" checked={selected.includes(t.id)} disabled={state.paused||safe.includes(t.id)} onChange={e=>setSelected(ids=>e.target.checked?[...ids,t.id]:ids.filter(id=>id!==t.id))}/>{t.name}{safe.includes(t.id)?" · allerede videre":""}</label>)}<button className="btn teal" disabled={state.paused||selected.length!==2} onClick={()=>send({type:"host:select_duelists",roomCode,teamIds:selected})}>Start tre spørsmål · duell</button></section>;
+}
+
+function PracticePanel({state,roomCode,send}:any) {
+  const round=state.finalState;
+  return <section className="card"><h2>{state.phase==="ended"?"Kategoritesten er ferdig":"Kategoritest"}</h2><p>{state.phase==="ended"?round.questionIds.length:round.currentIndex+1} av {round.questionIds.length} spørsmål · Bare testpoeng og teststatistikk.</p>
+    {state.activeQuestion&&<><h3>{state.activeQuestion.category} · {state.activeQuestion.prompt}</h3><p><b>Fasit:</b> {state.activeQuestion.answer}</p><p>{state.activeQuestion.hostNote}</p></>}
+    {state.phase!=="ended"&&round.roundPhase!=="resolved"&&<button className="btn ghost" disabled={state.paused} onClick={()=>send({type:"host:skip_question",roomCode})}>Hopp over testspørsmålet</button>}
+    {state.phase==="ended"&&<a className="btn teal" href="/host?practice=1" onClick={()=>sessionStorage.removeItem("trivia-practice-host-session")}>Ny kategoritest</a>}
+  </section>;
 }

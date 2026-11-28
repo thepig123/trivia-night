@@ -1,0 +1,44 @@
+{
+  "FIL-004": {
+    "page": "https://www.myinstants.com/en/instant/lightsaber-on/",
+    "url": "https://www.myinstants.com/media/sounds/lightsaber_02.mp3",
+    "description": "Lightsaber activation; 1.5-second excerpt",
+    "rights": "Star Wars / Lucasfilm; source upload by caiobraz. Not an open-license recording."
+  },
+  "MUS-001": {
+    "page": "https://www.myinstants.com/en/instant/billie-jean-intro-29463/",
+    "url": "https://www.myinstants.com/media/sounds/billie-jean-intro.mp3",
+    "description": "One second of the Billie Jean intro",
+    "rights": "Michael Jackson / MJJ / Epic; source upload by tsu42. Not an open-license recording."
+  },
+  "MUS-002": {
+    "page": "https://www.myinstants.com/en/instant/smells-like-teen-spirit-99079/",
+    "url": "https://www.myinstants.com/media/sounds/smells-like-teen-spirit_mVbAtX3.mp3",
+    "description": "Seven-second Smells Like Teen Spirit excerpt",
+    "rights": "Nirvana / DGC; source upload by NickDC88. Not an open-license recording."
+  },
+  "MUS-004": {
+    "page": "https://philharmonia.co.uk/resources/sound-samples/",
+    "url": "https://philharmonia-assets.s3-eu-west-1.amazonaws.com/uploads/2020/02/12112005/Woodwind.zip",
+    "description": "New three-note saxophone phrase assembled from C4, D4 and G4 forte samples",
+    "rights": "Philharmonia Orchestra. Free use including commercial works; raw samples must not be resold or redistributed as a sample library. This is a composed phrase, not the original sample collection."
+  },
+  "MUS-007": {
+    "page": "https://noproblo.dayjo.org/zeldasounds/oot/",
+    "url": "https://noproblo.dayjo.org/zeldasounds/OOT/OOT_Fanfare_Item.wav",
+    "description": "Ocarina of Time get-item fanfare",
+    "rights": "Nintendo; recorded/preserved by Legend of Zelda Sound Effects. Not an open-license recording."
+  },
+  "MUS-010": {
+    "page": "https://commons.wikimedia.org/wiki/File:Vivaldi_-_Four_Seasons_1_Spring_mvt_1_Allegro_-_John_Harrison_violin.oga",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Vivaldi_-_Four_Seasons_1_Spring_mvt_1_Allegro_-_John_Harrison_violin.oga",
+    "description": "First ten seconds of Spring, Allegro",
+    "rights": "Composition Antonio Vivaldi. Recording John Harrison (violin), Robert Turizziani (conductor), Wichita State University Chamber Players, 2000-02-06. CC BY-SA 4.0 selected; trimmed, downmixed and normalized derivative under CC BY-SA 4.0. https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "MUS-009": {
+    "page": "https://music.apple.com/no/album/stronger/1442845779?i=1442846328&uo=4",
+    "url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9e/cc/69/9ecc6918-a8dc-354f-909f-ccc20a0a7a33/mzaf_7863921970418240507.plus.aac.p.m4a",
+    "description": "Seven-second excerpt of the Apple catalogue preview of Stronger; sample-recognition clue, not the song intro",
+    "rights": "Kanye West / Roc-A-Fella / UMG. Catalogue preview; not an open-license recording."
+  }
+}

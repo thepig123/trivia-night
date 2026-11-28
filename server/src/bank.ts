@@ -53,7 +53,7 @@ export function validateBank(value: unknown): QuestionBank {
     for (const media of [q.media, q.revealMedia]) if (media) {
       if (!["image","audio","video"].includes(media.type)) throw new Error("Ugyldig medietype.");
       string(media.url, "medieadresse", 2000);
-      if (media.url && !/^\/media\/[a-zA-Z0-9._-]+$/.test(media.url) && !/^\/question-packs\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\.(png|jpg|webp|svg)$/.test(media.url) && !/^https?:\/\//.test(media.url)) throw new Error("Medier må være opplastet eller ha en HTTP(S)-adresse.");
+      if (media.url && !/^\/media\/[a-zA-Z0-9._-]+$/.test(media.url) && !/^\/question-packs\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\.(png|jpg|webp|svg|mp3|wav|ogg|m4a)$/.test(media.url) && !/^https?:\/\//.test(media.url)) throw new Error("Medier må være opplastet eller ha en HTTP(S)-adresse.");
     }
     if (q.readiness === "ready" && readyProblems(q).length) throw new Error(`${q.id}: ${readyProblems(q).join(" ")}`);
     q.status = "unused";

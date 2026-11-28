@@ -1,5 +1,5 @@
-import { localTestingHost, parseTestControllers } from "./testControllers";
-import { tvReconnectMessage } from "./tvSession";
+import { parseTestControllers } from "./testControllers";
+import { sessionKeys } from "./sessionKeys";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ClientMessage, HostGameState, PublicGameState, ServerMessage, TestControllerSession, SavedEventSummary } from "../types";
 
@@ -22,6 +22,9 @@ export interface UseGameSocket {
 type ClientRole = "host" | "team" | "tv";
 
 export function useGameSocket(role: ClientRole): UseGameSocket {
+  const practice=new URLSearchParams(window.location.search).get("practice")==="1";
+  const keys=sessionKeys(practice);
+  const hostStorage=practice?sessionStorage:localStorage;
   const [events,setEvents] = useState<SavedEventSummary[] | null>(null);
   const [testControllers,setTestControllers]=useState<TestControllerSession[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
@@ -35,19 +38,17 @@ export function useGameSocket(role: ClientRole): UseGameSocket {
   useEffect(() => {
     let cancelled = false;
     let reconnectTimer: number | undefined;
-    if(localTestingHost(window.location.hostname)) {
-      try {
+    try {
         const fragment=new URLSearchParams(window.location.hash.slice(1)).get("test");
         if(role === "team" && fragment) {
           const sessions=parseTestControllers(fragment);
-          sessionStorage.setItem("trivia-test-controllers",JSON.stringify(sessions));
-          sessionStorage.setItem("trivia-team-session",JSON.stringify(sessions[0]));
+          sessionStorage.setItem(keys.controllers,JSON.stringify(sessions));
+          sessionStorage.setItem(keys.team,JSON.stringify(sessions[0]));
           window.history.replaceState(null,"",window.location.pathname+window.location.search);
         }
-        const stored=sessionStorage.getItem("trivia-test-controllers");
+        const stored=sessionStorage.getItem(keys.controllers);
         if(stored)setTestControllers(parseTestControllers(stored));
-      } catch {sessionStorage.removeItem("trivia-test-controllers");}
-    }
+    } catch {sessionStorage.removeItem(keys.controllers);}
 
     function connect() {
       const socket = new WebSocket(WS_URL);
@@ -58,13 +59,15 @@ export function useGameSocket(role: ClientRole): UseGameSocket {
         setConnected(true);
         setLastError(null);
         if (role === "tv") {
-          const hello = tvReconnectMessage(sessionStorage);
+          const requested=practice?new URLSearchParams(window.location.search).get("room"):null;
+          const roomCode=requested&&/^[A-Z0-9]{5}$/.test(requested)?requested:sessionStorage.getItem(keys.tv);
+          const hello:ClientMessage|null=roomCode?{type:"tv:hello",roomCode}:null;
           if (hello) socket.send(JSON.stringify(hello));
         } else if (role === "host") {
-          const saved = readSession(localStorage, "trivia-host-session");
+          const saved = readSession(hostStorage, keys.host);
           if (saved) socket.send(JSON.stringify({ type: "host:resume_room", ...saved } satisfies ClientMessage));
         } else if (role === "team") {
-          const saved = readSession(sessionStorage, "trivia-team-session");
+          const saved = readSession(sessionStorage, keys.team);
           if (saved?.teamId) {
             socket.send(
               JSON.stringify({
@@ -91,21 +94,21 @@ export function useGameSocket(role: ClientRole): UseGameSocket {
             setEvents(msg.events); break;
           case "room:created":
             setTestControllers(msg.testControllers ?? []);
-            if(msg.testControllers)sessionStorage.setItem("trivia-test-controllers",JSON.stringify(msg.testControllers));
-            else sessionStorage.removeItem("trivia-test-controllers");
+            if(msg.testControllers)sessionStorage.setItem(keys.controllers,JSON.stringify(msg.testControllers));
+            else sessionStorage.removeItem(keys.controllers);
             setRoomCode(msg.roomCode);
-            localStorage.setItem("trivia-host-session", JSON.stringify({ roomCode: msg.roomCode, sessionToken: msg.sessionToken }));
+            hostStorage.setItem(keys.host, JSON.stringify({ roomCode: msg.roomCode, sessionToken: msg.sessionToken }));
             break;
           case "team:joined":
             setRoomCode(msg.roomCode);
             setTeamId(msg.teamId);
             sessionStorage.setItem(
-              "trivia-team-session",
+              keys.team,
               JSON.stringify({ roomCode: msg.roomCode, teamId: msg.teamId, sessionToken: msg.sessionToken }),
             );
             break;
           case "state:public":
-            if (role === "tv") sessionStorage.setItem("trivia-tv-room", msg.state.roomCode);
+            if (role === "tv") sessionStorage.setItem(keys.tv, msg.state.roomCode);
             setPublicState(msg.state);
             setRoomCode(msg.state.roomCode);
             break;
@@ -115,10 +118,10 @@ export function useGameSocket(role: ClientRole): UseGameSocket {
             break;
           case "error":
             if(msg.code === "session_expired") {
-              if(role === "host")localStorage.removeItem("trivia-host-session");
-              if(role === "team")sessionStorage.removeItem("trivia-team-session");
-              if(role === "tv")sessionStorage.removeItem("trivia-tv-room");
-              sessionStorage.removeItem("trivia-test-controllers");setTestControllers([]);
+              if(role === "host")hostStorage.removeItem(keys.host);
+              if(role === "team")sessionStorage.removeItem(keys.team);
+              if(role === "tv")sessionStorage.removeItem(keys.tv);
+              sessionStorage.removeItem(keys.controllers);setTestControllers([]);
               setHostState(null);setPublicState(null);setRoomCode(null);setTeamId(null);
               setLastError(null);
             } else setLastError(msg.message);
@@ -133,7 +136,7 @@ export function useGameSocket(role: ClientRole): UseGameSocket {
       if (reconnectTimer !== undefined) window.clearTimeout(reconnectTimer);
       wsRef.current?.close();
     };
-  }, [role]);
+  }, [role, practice]);
 
   const send = useCallback((msg: ClientMessage) => {
     if(wsRef.current?.readyState !== WebSocket.OPEN){setLastError("Ingen forbindelse til serveren. Vent på tilkobling.");return;}

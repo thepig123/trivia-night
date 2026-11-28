@@ -1,6 +1,7 @@
 import { WebSocketServer, WebSocket } from "ws";
 import { nanoid } from "nanoid";
 import { httpServer, bankStore, isEditorKey } from "./bankHttp.js";
+import { practiceQuestions } from "./practice.js";
 import { playableQuestions } from "./bank.js";
 import { localTestingAllowed } from "./localTesting.js";
 import { validateMessage } from "./protocol.js";
@@ -34,7 +35,7 @@ for (const saved of roomStore?.load() ?? []) {
   teamSessionTokens.set(game.roomCode,new Map(saved.teamTokens));
 }
 function persistRooms() {
-  roomStore?.save([...rooms].filter(([,game])=>resumeAllRooms || game.eventMode).map(([code,game])=>({state:game.exportState(),hostToken:hostSessionTokens.get(code)!,teamTokens:[...(teamSessionTokens.get(code) ?? new Map<string,string>())]})));
+  roomStore?.save([...rooms].filter(([,game])=>!game.practice && (resumeAllRooms || game.eventMode)).map(([code,game])=>({state:game.exportState(),hostToken:hostSessionTokens.get(code)!,teamTokens:[...(teamSessionTokens.get(code) ?? new Map<string,string>())]})));
 }
 for (const signal of ["SIGTERM","SIGINT"] as const) process.once(signal,()=>{ try{persistRooms();}finally{process.exit(0);} });
 
@@ -158,10 +159,11 @@ wss.on("connection", (ws, request) => {
           if (msg.testMode && msg.eventMode) return sendError(ws,"Testrom kan ikke være en spillkveld.");
           const code = makeRoomCode();
           const bank = bankStore.get();
-          const pool = playableQuestions(bank);
+          if(msg.practiceCount && (msg.eventMode || msg.testMode)) return sendError(ws,"Kategoritest må opprettes som et eget testrom.");
+          const pool = msg.practiceCount ? practiceQuestions(bank,msg.practiceCount) : playableQuestions(bank);
           const pack=bank.packs.find(p=>p.id===bank.activePackId)!;
-          const finalIds = pack.finalQuestionIds ?? [];
-          const playoffIds = pack.playoffQuestionIds ?? [];
+          const finalIds = msg.practiceCount ? [] : pack.finalQuestionIds ?? [];
+          const playoffIds = msg.practiceCount ? [] : pack.playoffQuestionIds ?? [];
           if (!pool.length) return sendError(ws, "Kveldspakken har ingen klare, valgte spørsmål. Åpne spørsmålsbanken først.");
           if (pool.every(q=>finalIds.includes(q.id) || playoffIds.includes(q.id))) return sendError(ws,"Pakken trenger minst ett klart hovedspørsmål utenfor kvalifiserings- og finalepotten.");
           const room = new GameEngine(code, pool, finalIds, playoffIds);
@@ -173,7 +175,7 @@ wss.on("connection", (ws, request) => {
           hostSessionTokens.set(code, sessionToken);
           teamSessionTokens.set(code, new Map());
           const testControllers: TestControllerSession[] = [];
-          if (msg.testMode) {
+          if (msg.testMode || msg.practiceCount) {
             room.isTestRoom = true;
             for (let index=1; index<=4; index++) {
               const team=room.registerTeam(`Testlag ${index}`,[`Testspiller ${index}A`,`Testspiller ${index}B`])!;
@@ -181,8 +183,9 @@ wss.on("connection", (ws, request) => {
               testControllers.push({roomCode:code,teamId:team.id,sessionToken:token,teamName:team.name});
             }
           }
+          if(msg.practiceCount)room.startPractice(msg.practiceCount);
           identify(info, "host", code);
-          send(ws, { type: "room:created", roomCode: code, sessionToken, ...(msg.testMode ? {testControllers} : {}) });
+          send(ws, { type: "room:created", roomCode: code, sessionToken, ...((msg.testMode || msg.practiceCount) ? {testControllers} : {}) });
           broadcast(code);
           break;
         }

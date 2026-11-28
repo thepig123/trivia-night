@@ -167,6 +167,7 @@ export interface EventLogEntry {
 export interface HostGameState {
   roomCode: string;
   isTestRoom: boolean;
+  practice?: { perCategory: 1 | 2; categories: {name:string; count:number}[] };
   eventMode: boolean;
   feedback: GameFeedback | null;
   lobby: LobbySettings;
@@ -207,6 +208,7 @@ export interface HostGameState {
 export interface PublicGameState {
   roomCode: string;
   isTestRoom: boolean;
+  practice?: { perCategory: 1 | 2; categories: {name:string; count:number}[] };
   eventMode: boolean;
   feedback: GameFeedback | null;
   lobby: LobbySettings;
@@ -247,7 +249,7 @@ export interface PublicGameState {
 // ---------- Client -> Server messages ----------
 
 export type ClientMessage =
-  | { type: "host:create_room"; adminKey: string; testMode?: boolean; eventMode?: boolean }
+  | { type: "host:create_room"; adminKey: string; testMode?: boolean; eventMode?: boolean; practiceCount?: 1 | 2 }
   | { type: "host:list_events"; adminKey: string }
   | { type: "host:recover_event"; adminKey: string; roomCode: string }
   | { type: "host:choose_route"; roomCode: string; nodeId: string }

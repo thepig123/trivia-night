@@ -1,3 +1,4 @@
+import QuestionAudio from "../components/QuestionAudio";
 import ProgressiveImage from "../components/ProgressiveImage";
 import {StatisticsHighlights} from "../components/StatisticsPanel";
 import WelcomeLobby from "../components/WelcomeLobby";
@@ -60,11 +61,11 @@ export default function Tv() {
       </header>
 
       <div className="tv-stage" ref={stage}>
-        {publicState.phase === "lobby" ? <WelcomeLobby state={publicState} origin={window.location.origin}/> : publicState.phase === "ended" ? <section className="tv-results tv-results--winner"><h2>🏆 {publicState.finalState!.winnerIds.length>1?"Delt seier":"Vinner"}</h2><h1>{publicState.finalState!.winnerIds.map(id=>publicState.teams.find(t=>t.id===id)?.name).join(" og ")}</h1><p>{publicState.finalState!.resultNote}</p><div className="tv-final-scores">{publicState.finalState!.finalists.map(id=><div key={id}><span>{publicState.teams.find(t=>t.id===id)?.name}</span><strong>{publicState.finalState!.scores[id].toLocaleString("nb-NO")} finale-poeng</strong></div>)}</div>{publicState.statistics&&<StatisticsHighlights statistics={publicState.statistics} teams={publicState.teams}/>}</section> : publicState.phase === "playoff" ? <PlayoffSummary state={publicState}/> : publicState.phase === "qualification" ? <section className="tv-results"><h2>Omspill om finaleplassen</h2><p>Verten avgjør hvem som går videre.</p></section> : publicState.phase === "final" ? <div className="tv-final-title">{publicState.finalState?.suddenDeath?"OMSPILL":"FINALE"}</div> : <RouteMap map={publicState.map} legalNodeIds={publicState.legalNextNodeIds} rowsAhead={6} />}
-        {publicState.revealedQuestion && <section className="tv-question" aria-label="Fasit"><div className="tv-question__content"><p>{publicState.revealedQuestion.prompt}</p><p><b>{publicState.revealedQuestion.answer}</b></p>{publicState.revealedQuestion.results?.length ? <table className="tv-answer-results"><thead><tr><th>Lag</th><th>Svar</th><th>Resultat</th></tr></thead><tbody>{publicState.revealedQuestion.results.map(row=><tr key={row.teamId} className={row.correct ? "tv-answer-results--correct" : ""}><td>{publicState.teams.find(t=>t.id===row.teamId)?.name}</td><td>{row.answer}</td><td>{row.correct ? "✓" : "–"}{row.distance!==undefined ? ` · ${row.distance.toLocaleString("nb-NO",{maximumFractionDigits:6})} unna` : ""}</td></tr>)}</tbody></table> : null}{publicState.revealedQuestion.media?.type === "image" && <img className="tv-question__image" src={publicState.revealedQuestion.media.url} alt="Fasitbilde"/>}{publicState.revealedQuestion.media?.type === "audio" && <audio controls src={publicState.revealedQuestion.media.url}/>}</div></section>}
+        {publicState.phase === "lobby" ? <WelcomeLobby state={publicState} origin={window.location.origin}/> : publicState.practice && publicState.phase === "ended" ? <section className="tv-results"><h1>Kategoritesten er ferdig</h1><p>Hovedspillet og spørsmålsbanken er uendret.</p></section> : publicState.phase === "ended" ? <section className="tv-results tv-results--winner"><h2>🏆 {publicState.finalState!.winnerIds.length>1?"Delt seier":"Vinner"}</h2><h1>{publicState.finalState!.winnerIds.map(id=>publicState.teams.find(t=>t.id===id)?.name).join(" og ")}</h1><p>{publicState.finalState!.resultNote}</p><div className="tv-final-scores">{publicState.finalState!.finalists.map(id=><div key={id}><span>{publicState.teams.find(t=>t.id===id)?.name}</span><strong>{publicState.finalState!.scores[id].toLocaleString("nb-NO")} finale-poeng</strong></div>)}</div>{publicState.statistics&&<StatisticsHighlights statistics={publicState.statistics} teams={publicState.teams}/>}</section> : publicState.phase === "playoff" ? <PlayoffSummary state={publicState}/> : publicState.phase === "qualification" ? <section className="tv-results"><h2>Omspill om finaleplassen</h2><p>Verten avgjør hvem som går videre.</p></section> : publicState.phase === "final" ? <div className="tv-final-title">{publicState.practice?`TEST · ${publicState.finalState!.currentIndex+1}/${publicState.finalState!.questionIds.length}`:publicState.finalState?.suddenDeath?"OMSPILL":"FINALE"}</div> : <RouteMap map={publicState.map} legalNodeIds={publicState.legalNextNodeIds} rowsAhead={6} />}
+        {publicState.revealedQuestion && <section className="tv-question" aria-label="Fasit"><div className="tv-question__content"><p>{publicState.revealedQuestion.prompt}</p><p><b>{publicState.revealedQuestion.answer}</b></p>{publicState.revealedQuestion.results?.length ? <table className="tv-answer-results"><thead><tr><th>Lag</th><th>Svar</th><th>Resultat</th></tr></thead><tbody>{publicState.revealedQuestion.results.map(row=><tr key={row.teamId} className={row.correct ? "tv-answer-results--correct" : ""}><td>{publicState.teams.find(t=>t.id===row.teamId)?.name}</td><td>{row.answer}</td><td>{row.correct ? "✓" : "–"}{row.distance!==undefined ? ` · ${row.distance.toLocaleString("nb-NO",{maximumFractionDigits:6})} unna` : ""}</td></tr>)}</tbody></table> : null}{publicState.revealedQuestion.media?.type === "image" && <img className="tv-question__image" src={publicState.revealedQuestion.media.url} alt="Fasitbilde"/>}{publicState.revealedQuestion.media?.type === "audio" && <QuestionAudio src={publicState.revealedQuestion.media.url} paused={publicState.paused}/>}</div></section>}
         {!publicState.revealedQuestion && !publicState.questionCardDismissed && showQuestionCard && (
           <section className="tv-question" aria-label="Aktivt spørsmål">
-            <div><QuestionContent key={publicState.activeNodeId} question={publicState.activeQuestionPublic!} imageRevealStage={publicState.imageRevealStage} paused={publicState.paused || questionPhase === "adjudicating"} /></div>
+            <div><QuestionContent key={publicState.activeQuestionPublic!.id} question={publicState.activeQuestionPublic!} imageRevealStage={publicState.imageRevealStage} paused={publicState.paused || questionPhase === "adjudicating"} /></div>
           </section>
         )}
       </div>
@@ -77,7 +78,7 @@ export default function Tv() {
             team={publicState.finalState?.finalists.includes(team.id) ? {...team,score:publicState.finalState.scores[team.id]} : team}
             targetScore={publicState.targetScore}
             scoreText={publicState.phase === "playoff" ? publicState.teams.find(t=>t.id===team.id)?.qualifiedForFinal ? "✓" : String((publicState.playoffState?.scores[team.id]??0)+(publicState.playoffState?.headStarts?.[team.id]??0)) : undefined}
-            statusText={publicState.phase === "playoff" ? team.qualifiedForFinal ? "FØRSTE FINALIST" : publicState.playoffState?.contenders.includes(team.id) ? publicState.playoffState?.stage?.startsWith("duel") ? "DUELL · FLEST RIKTIGE" : `KVALIFISERING · +${publicState.playoffState?.headStarts?.[team.id]??0} FORSPRANG` : publicState.playoffState?.safeTeamIds?.includes(team.id) ? "KLAR FOR DUELLEN" : "UTE AV KVALIFISERINGEN" : undefined}
+            statusText={publicState.practice ? "TESTPOENG" : publicState.phase === "playoff" ? team.qualifiedForFinal ? "FØRSTE FINALIST" : publicState.playoffState?.contenders.includes(team.id) ? publicState.playoffState?.stage?.startsWith("duel") ? "DUELL · FLEST RIKTIGE" : `KVALIFISERING · +${publicState.playoffState?.headStarts?.[team.id]??0} FORSPRANG` : publicState.playoffState?.safeTeamIds?.includes(team.id) ? "KLAR FOR DUELLEN" : "UTE AV KVALIFISERINGEN" : undefined}
             isResponder={publicState.currentResponderId === team.id}
             isLocked={publicState.lockedOutTeamIds.includes(team.id)}
           />
@@ -88,10 +89,9 @@ export default function Tv() {
 }
 
 function QuestionContent({ question, paused, imageRevealStage }: { question: PublicQuestion; paused: boolean; imageRevealStage:number }) {
-  const audio = useRef<HTMLAudioElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
-    for (const media of [audio.current, video.current]) {
+    for (const media of [video.current]) {
       if (!media) continue;
       if (paused) media.pause(); else void media.play().catch(() => { /* Browser may require the TV operator to press Play. */ });
     }
@@ -100,7 +100,7 @@ function QuestionContent({ question, paused, imageRevealStage }: { question: Pub
   return (
     <div className="tv-question__content">
       {question.prompt && <p>{question.prompt}</p>}
-      {media?.type === "audio" && media.url && <audio ref={audio} className="tv-question__audio" src={media.url} autoPlay controls />}
+      {media?.type === "audio" && media.url && <QuestionAudio src={media.url} autoPlay paused={paused}/>}
       {media?.type === "image" && media.url && (question.progressiveImage ? <ProgressiveImage className="tv-question__image" src={media.url} stage={imageRevealStage} pixelated={media.effect==="pixelated"}/> : <img className={`tv-question__image tv-question__image--${media.effect ?? "none"}`} src={media.url} alt="Visuell ledetråd" />)}
       {media?.type === "video" && media.url && <video ref={video} className="tv-question__video" src={media.url} autoPlay controls />}
       {media && !media.url && <div className="tv-question__placeholder">MEDIEPLASSHOLDER</div>}

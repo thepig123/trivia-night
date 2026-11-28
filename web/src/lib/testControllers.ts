@@ -7,6 +7,6 @@ export function parseTestControllers(text: string): TestControllerSession[] {
   if(new Set(value.map(s=>s.roomCode)).size!==1||new Set(value.map(s=>s.teamId)).size!==4)throw new Error("Ugyldig testrom.");
   return value;
 }
-export function testControllerUrl(sessions: TestControllerSession[], origin: string) {
-  return `${origin}/join#test=${encodeURIComponent(JSON.stringify(sessions))}`;
+export function testControllerUrl(sessions: TestControllerSession[], origin: string, practice = false) {
+  return `${origin}/join${practice?"?practice=1":""}#test=${encodeURIComponent(JSON.stringify(sessions))}`;
 }

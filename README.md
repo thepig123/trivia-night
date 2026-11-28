@@ -355,6 +355,23 @@ leaders; the first qualifier keeps its seat.
 
 ## Event preparation and host flow
 
+For a short category walkthrough, choose **Test 1–2 per kategori** in the bank
+or host panel (`/host?practice=1`). Pick one or two questions per category. This
+opens an independent, temporary room with four test teams, a controller that
+can switch between them, and an **Åpne test-TV** link. It copies only playable
+PICK + Klar questions from the active pack, including its reserved questions;
+with two it prefers different formats. Categories with fewer questions use
+what is available. The queue ends after the sample without a playoff or tiebreak.
+Main-game scores, statistics, used questions, bank revision and reconnect
+sessions stay untouched. Category-test rooms are never persisted, even with
+`RESUME_ROOMS=true`. The older localhost test shortcut still exercises the map.
+
+Audio clues use **Spill lyd / igjen** and **Stopp lyd**, with no visible track
+metadata. If the browser blocks autoplay, press Play on the TV. The reviewed
+bank's seven short MP3s live in `web/public/question-packs/audio-clues`; import
+the updated private bank JSON after deploying/restarting. Sources, recording
+credits and individual rights are listed alongside the clips.
+
 On `/host`, choose **Opprett nytt øvingsrom** for ordinary practice, the four-team
 local test shortcut, or **Start spillkveld · automatisk lagring** for the evening.
 Saved events retain scores, question usage, answers already submitted, media

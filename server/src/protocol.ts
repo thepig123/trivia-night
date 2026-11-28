@@ -6,7 +6,7 @@ const fields: Record<string,string[]> = {
   "host:advance_image":[],
   "host:list_events":["adminKey"], "host:recover_event":["adminKey"],
   "host:dismiss_question_card":[], "host:undo":[], "host:replace_question":[],
-  "host:create_room":["adminKey","testMode?","eventMode?"], "host:add_team":[], "host:remove_team":["teamId"], "host:update_team":["teamId","name","players"],
+  "host:create_room":["adminKey","testMode?","eventMode?","practiceCount?"], "host:add_team":[], "host:remove_team":["teamId"], "host:update_team":["teamId","name","players"],
   "host:set_target":["targetScore"], "host:resume_room":["sessionToken"], "team:join":["teamName","players","photoDataUrl?"],
   "team:resume":["teamId","sessionToken"], "team:buzz":["teamId"], "team:choose_route":["teamId","nodeId"],
   "host:choose_route":["nodeId"], "team:submit_friend_answer":["teamId","answer"], "tv:hello":[],
@@ -34,6 +34,7 @@ export function validateMessage(value: unknown): ClientMessage {
       case "joinUrl":case "musicUrl":valid=typeof item==="string"&&item.length<=2000;break;
       case "teamName":case "name":valid=text(item,24);break;
       case "players":valid=Array.isArray(item)&&item.length===2&&item.every(v=>text(v,24));break;
+      case "practiceCount":valid=item===1||item===2;break;
       case "eventMode":case "testMode":valid=typeof item==="boolean";break;
       case "adminKey":valid=text(item,512);break;
       case "sessionToken":valid=text(item,128);break;
