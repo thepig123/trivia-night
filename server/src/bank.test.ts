@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { BankStore, playableQuestions, validateBank } from "./bank.js";
@@ -115,4 +115,17 @@ test("bundled movie pack has ten complete progressive questions and safe media p
   assert.equal(bank.questions.length,10);assert.equal(new Set(bank.questions.map(q=>q.answer)).size,10);
   for(const q of bank.questions){assert.deepEqual(readyProblems(q),[]);assert.equal(q.progressiveImage,true);assert.equal(q.media?.effect,"pixelated");assert.equal(q.selection,"UNREVIEWED");}
   const bad=structuredClone(bank);bad.questions[0].media!.url="/question-packs/gjett-filmen/../secrets.jpg";assert.throws(()=>validateBank(bad),/Medier/);
+});
+
+
+import visualPack from "./data/visual-pack.json" with {type:"json"};
+test("visual pack has twenty reviewable questions and valid self-contained SVG assets",()=>{
+  const bank=validateBank({version:1,revision:1,questions:visualPack.questions,packs:[{id:"visual",name:"Visual",questionIds:visualPack.questions.map(q=>q.id)}],activePackId:"visual"});
+  assert.equal(bank.questions.length,20);assert.equal(bank.questions.filter(q=>q.format==="image").length,14);
+  assert.equal(bank.questions.filter(q=>q.format==="emoji").length,6);assert.equal(playableQuestions(bank).length,0);
+  for(const q of bank.questions){
+    assert.deepEqual(readyProblems(q),[]);assert.ok(q.hostNote?.length);assert.equal(q.category,"Visuell & rebus");
+    if(q.media){const svg=readFileSync(new URL(`../../web/public${q.media.url}`,import.meta.url),"utf8");assert.match(svg,/<svg/);assert.doesNotMatch(svg,/<script|<foreignObject|(?:href|src)=/i);}
+  }
+  const bad=structuredClone(bank);bad.questions[0].media!.url="/question-packs/visuell-rebus/../../other.svg";assert.throws(()=>validateBank(bad),/Medier/);
 });

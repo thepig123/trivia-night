@@ -582,3 +582,23 @@ Pause, Undo and event recovery retain the image stage, score and lockouts.
 Gutta remains fixed at 500 points. Existing progressive blur questions in other
 categories keep their fixed reward and existing behavior. Preview all stages
 in the question editor before using the pack on the TV.
+
+
+## Visuell & rebus — twenty additional questions
+
+The question-bank button **＋ Visuell & rebus · 20 spørsmål** opens import
+review for six Norwegian picture rebuses, six film/game emoji clues and eight
+visual puzzles. The latter include shape counting, mixed flags, a gear-loop
+puzzle, a maze, a pattern, four differences and matching a silhouette.
+
+All questions include answers, accepted variants and private judging notes.
+They start **UNREVIEWED + Klar**, so importing alone does not put them in play;
+PICK the ones you want. Existing questions and packs are preserved. Fourteen
+original SVG diagrams are bundled with the frontend, so no uploads or image
+hotlinks are needed. Only bundled question-pack URLs accept SVG; the media
+upload endpoint continues to accept its existing raster/audio formats.
+
+The category uses normal tier scoring. Tier ratings are suggestions, and the
+host should preview the visuals on the actual TV. Counts and maze reachability
+were checked during construction; the four-difference question requires all
+four differences, as described in its judging note.
