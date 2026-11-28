@@ -1,0 +1,62 @@
+[
+  {
+    "id": "GAM-007",
+    "file": "gam-007.jpg",
+    "source": "https://cdn.steamstatic.com/apps/csgo/images/dust2/13.htm",
+    "imageUrl": "https://cdn.steamstatic.com/apps/csgo/images/dust2/screens/shot13a.jpg?v=2"
+  },
+  {
+    "id": "GAM-004",
+    "file": "gam-004.png",
+    "source": "https://www.mariowiki.com/File:SMBW_Artwork_Yoshi.png",
+    "imageUrl": "https://www.mariowiki.com/images/8/8e/SMBW_Artwork_Yoshi.png?80b23"
+  },
+  {
+    "id": "ANI-007",
+    "file": "ani-007.png",
+    "source": "https://www.pngaaa.com/detail/997822",
+    "imageUrl": "https://image.pngaaa.com/822/997822.png"
+  },
+  {
+    "id": "GEO-012",
+    "file": "geo-012.jpg",
+    "source": "https://science.nasa.gov/earth/earth-observatory/palm-islands-dubai-7040/",
+    "imageUrl": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/7000/7040/palmis_ast_2006261.jpg"
+  },
+  {
+    "id": "HIS-011",
+    "file": "his-011.jpg",
+    "source": "https://www.archives.gov/founding-docs/constitution",
+    "imageUrl": "https://www.archives.gov/files/founding-docs/constitution_1_of_4_630.jpg"
+  },
+  {
+    "id": "SPO-004",
+    "file": "spo-004.png",
+    "source": "https://pngimg.com/image/21844",
+    "imageUrl": "https://pngimg.com/uploads/fcb_logo/fcb_logo_PNG25.png"
+  },
+  {
+    "id": "VIS-009",
+    "file": "vis-009.png",
+    "source": "https://www.pngaaa.com/detail/4765973",
+    "imageUrl": "https://image.pngaaa.com/973/4765973.png"
+  },
+  {
+    "id": "VIS-011",
+    "file": "vis-011.png",
+    "source": "https://www.pngfind.com/mpng/hRixio_cloud-buster-sword-png-rifle-transparent-png/",
+    "imageUrl": "https://www.pngfind.com/pngs/b/30-308993_cloud-buster-sword-png-rifle-transparent-png.png"
+  },
+  {
+    "id": "HIS-004",
+    "file": "his-004.jpg",
+    "source": "https://lugaland.com/news/o_kopirovalnoj_tekhnike_interesno_i_poznavatelno/2018-05-25-597",
+    "imageUrl": "https://lugaland.com/_nw/5/43624582.jpg"
+  },
+  {
+    "id": "GEO-007",
+    "file": "geo-007.svg",
+    "source": "https://www.naturalearthdata.com/about/terms-of-use/",
+    "data": "https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson"
+  }
+]

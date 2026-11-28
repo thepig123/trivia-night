@@ -119,7 +119,7 @@ function QuestionPreview({question:q,surface}:{question:BankQuestion;surface:"tv
   const media = reveal ? q.revealMedia ?? q.media : q.media;
   return <div className={`bank-preview bank-preview--${surface}`}><small>{surface==="host"?"Privat vertsskjerm":surface==="phone"?"Lagets mobil":"Felles TV"} · {q.category} · {questionPoints(q,surface==="tv"?stage:0)} poeng</small>
     {surface!=="phone"&&<p>{q.prompt||"Spørsmålsteksten vises her"}</p>}
-    {surface!=="phone"&&media?.url&&(media.type==="image"?q.format==="progressive_image"&&!reveal&&surface==="tv"?<ProgressiveImage src={media.url} stage={stage} pixelated={q.media?.effect==="pixelated"}/>:<img src={media.url} alt="Ledetråd"/>:<audio controls src={media.url}/>)}
+    {surface!=="phone"&&media?.url&&(media.type==="image"?q.format==="progressive_image"&&!reveal&&surface==="tv"?<ProgressiveImage src={media.url} stage={stage} pixelated={q.media?.effect==="pixelated"}/>:<img className={surface==="tv"&&!reveal?`question-image--${q.media?.effect??"none"}`:undefined} src={media.url} alt="Ledetråd"/>:<audio controls src={media.url}/>)}
     {surface==="phone"&&(q.format==="closest"?<label>Deres tall<input disabled placeholder="Privat tallgjetting"/></label>:q.format==="private_choice"?<div>{q.choices?.map((c,i)=><button key={i} disabled>{c||"Tomt alternativ"}</button>)}</div>:<button className="buzzer" disabled>BUZZ</button>)}
     {(surface==="host"||reveal)&&<p><b>Fasit:</b> {q.answer}{surface==="host"&&<><br/><small>{q.hostNote}</small></>}</p>}
     {surface==="tv"&&q.format==="progressive_image"&&<button onClick={()=>setStage((stage+1)%4)}>Test bildetrinn · {stage+1}/4</button>}

@@ -35,7 +35,7 @@ export interface Question {
   answer: string;
   acceptedAlternatives: string[];
   hostNote?: string;
-  media?: { type: "image" | "audio" | "video"; url: string; effect?: "none" | "pixelated" | "blurred" };
+  media?: { type: "image" | "audio" | "video"; url: string; effect?: "none" | "pixelated" | "blurred" | "silhouette" | "partial" };
   revealMedia?: { type: "image" | "audio"; url: string };
   status: QuestionStatus;
   lastUsedSession?: string;
