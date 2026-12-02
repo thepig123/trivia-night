@@ -679,3 +679,33 @@ test("manual hard finale choices keep priority while obsolete easy reservations 
   const a=game.addTeam("A"),b=game.addTeam("B");a.qualifiedForFinal=true;b.qualifiedForFinal=true;
   game.finishRoutePhase();assert.deepEqual(new Set(game.finalState!.questionIds),new Set(hard));
 });
+
+
+test("negative lobby starting scores survive correct answers, penalties, pause, undo and recovery",()=>{
+  const game=new BaseGameEngine("START",Array.from({length:18},(_,i)=>({id:`START${i}`,category:"Test",tier:"T5",prompt:"Q",answer:"A",acceptedAlternatives:[],status:"unused",mode:"buzzer"} as Question)));
+  const a=game.addTeam("Handicap"),b=game.addTeam("Normal");
+  assert.equal(game.setStartingScore(a.id,-1000),true);
+  assert.equal(a.score,-1000);assert.equal(a.startingScore,-1000);
+  game.adjustScore(a.id,-100);assert.equal(a.score,-1100);assert.equal(a.startingScore,-1100);
+  game.undo();game.resume();assert.equal(game.teams[0].score,-1000);
+  game.activateCurrentNode();game.startReading();game.openBuzzers();game.registerBuzz(a.id);game.markWrong(a.id);
+  assert.equal(game.teams[0].score,-1000); // no reset to zero and no drop below the handicap floor
+  game.undo();game.resume();game.markCorrect(a.id);
+  assert.equal(game.teams[0].score,-800);assert.equal(game.teams[1].score,0);
+  const restored=BaseGameEngine.restore(game.exportState());
+  assert.equal(restored.teams[0].score,-800);assert.equal(restored.teams[0].startingScore,-1000);
+  restored.resume();restored.adjustScore(a.id,-100);assert.equal(restored.teams[0].score,-900);
+  restored.undo();assert.equal(restored.teams[0].score,-800);assert.equal(restored.paused,true);
+  assert.equal(restored.setStartingScore(a.id,-5000),false);assert.equal(restored.teams[0].startingScore,-1000);
+  assert.equal(b.score,0);
+});
+
+test("starting scores validate integers, allow bonuses, and lock once play begins",()=>{
+  const game=new BaseGameEngine("START",[]),a=game.addTeam("A");
+  for(const score of [NaN,Infinity,-Infinity,0.5,100001,-100001])assert.equal(game.setStartingScore(a.id,score),false);
+  assert.equal(game.setStartingScore("missing",-1000),false);
+  assert.equal(game.setStartingScore(a.id,500),true);assert.equal(a.score,500);
+  game.adjustScore(a.id,-1000);assert.equal(a.score,-500);
+  assert.equal(game.toPublicState().teams[0].score,-500);
+  game.phase="reading";assert.equal(game.setStartingScore(a.id,-2000),false);
+});

@@ -167,7 +167,7 @@ I picked defaults so the MVP runs; all are easy to change in one place:
 |---|---|---|
 | Map length | Infinite; five connected rows generated ahead | `server/src/map.ts` → `LOOKAHEAD_ROWS` |
 | Tier pacing | Controlled three-tier spread, shuffled per row | `server/src/map.ts` → `tiersForStep` |
-| Wrong-answer handling | subtract up to the question value, stop at zero, lock out team, reopen for eligible teams | `GameEngine.markWrong` in `server/src/gameState.ts` |
+| Wrong-answer handling | subtract up to the question value, stop at zero or the configured negative starting floor, lock out team, reopen for eligible teams | `GameEngine.markWrong` in `server/src/gameState.ts` |
 | Final format | Five questions, separate scores starting at zero, extra questions on ties, explicit winner/shared-result screen | `GameEngine.startFinal`, `web/src/pages/Host.tsx` → `FinalPanel` |
 | Question bank | Private import; 195 reviewed candidates + 55 archived examples after import | `/questions` |
 | Team colors | 8-color vibrant palette, auto-assigned on join | `server/src/palette.ts` |
@@ -362,6 +362,15 @@ leaders; the first qualifier keeps its seat.
 
 
 ## Event preparation and host flow
+
+Before starting, each team in the host lobby has **Startpoeng** and **Sett startpoeng**.
+Enter a signed integer such as `-1000` to give a starting handicap. The lobby's
++/− buttons also adjust starting points. Negative starts survive pause, Undo,
+reconnect and event recovery, and correct answers work off the deficit normally.
+The main-round lower score bound is `min(0, startingScore)`, so penalties cannot
+reset a negative team to zero or take it below its starting handicap. Standard
+teams still have the zero floor; qualification/duel and grand-final tallies
+start separately as before. Starting points lock when play begins.
 
 For a short category walkthrough, choose **Test 1–2 per kategori** in the bank
 or host panel (`/host?practice=1`). Pick one or two questions per category. This

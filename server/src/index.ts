@@ -204,6 +204,11 @@ wss.on("connection", (ws, request) => {
           const room = requireHost(ws, info, msg.roomCode); if (!room) return;
           room.updateTeam(msg.teamId, msg.name, msg.players); broadcast(msg.roomCode); break;
         }
+        case "host:set_starting_score": {
+          const room=requireHost(ws,info,msg.roomCode);if(!room)return;
+          if(!room.setStartingScore(msg.teamId,msg.score))return sendError(ws,"Startpoeng må være et heltall mellom -100000 og 100000 og kan bare settes før spillet starter.");
+          broadcast(msg.roomCode);break;
+        }
         case "host:set_target": {
           const room = requireHost(ws, info, msg.roomCode); if (!room) return;
           room.setTargetScore(msg.targetScore); broadcast(msg.roomCode); break;

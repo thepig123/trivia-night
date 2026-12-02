@@ -7,6 +7,7 @@ const fields: Record<string,string[]> = {
   "host:list_events":["adminKey"], "host:recover_event":["adminKey"],
   "host:dismiss_question_card":[], "host:undo":[], "host:replace_question":[],
   "host:create_room":["adminKey","testMode?","eventMode?","practiceCount?"], "host:add_team":[], "host:remove_team":["teamId"], "host:update_team":["teamId","name","players"],
+  "host:set_starting_score":["teamId","score"],
   "host:set_target":["targetScore"], "host:resume_room":["sessionToken"], "team:join":["teamName","players","photoDataUrl?"],
   "team:resume":["teamId","sessionToken"], "team:buzz":["teamId"], "team:choose_route":["teamId","nodeId"],
   "host:choose_route":["nodeId"], "team:submit_friend_answer":["teamId","answer"], "tv:hello":[],
@@ -40,7 +41,7 @@ export function validateMessage(value: unknown): ClientMessage {
       case "sessionToken":valid=text(item,128);break;
       case "answer":valid=text(item,20000);break;
       case "photoDataUrl":valid=typeof item==="string"&&item.length<=450000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(item);break;
-      case "delta":valid=Number.isSafeInteger(item)&&Math.abs(item as number)<=100000;break;
+      case "score":case "delta":valid=Number.isSafeInteger(item)&&Math.abs(item as number)<=100000;break;
       case "targetScore":valid=Number.isSafeInteger(item)&&(item as number)>=1000&&(item as number)<=20000;break;
     }
     if(!valid)throw new Error(`Ugyldig felt: ${key}.`);

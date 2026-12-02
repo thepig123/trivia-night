@@ -250,6 +250,7 @@ export class GameEngine {
       name: name.trim().slice(0, 24) || `Lag ${this.teams.length + 1}`,
       color,
       score: 0,
+      startingScore: 0,
       connected: true,
       qualifiedForFinal: false,
       players: ["", ""],
@@ -293,6 +294,16 @@ export class GameEngine {
     team.players = cleanPlayers;
     if (photoDataUrl?.startsWith("data:image/") && photoDataUrl.length <= 450_000) team.photoDataUrl = photoDataUrl;
     return team;
+  }
+
+  setStartingScore(teamId: string, score: number): boolean {
+    if(this.phase!=="lobby" || this.startedAt!==null || !Number.isSafeInteger(score) || Math.abs(score)>100000)return false;
+    const team=this.teams.find(t=>t.id===teamId);
+    if(!team)return false;
+    this.checkpoint("endret startpoeng");
+    team.startingScore=score;team.score=score;
+    this.log(`${team.name} starter med ${score} poeng.`);
+    return true;
   }
 
   setTargetScore(value: number) {
@@ -381,13 +392,13 @@ export class GameEngine {
   }
   private eligible(team: Team) { return team.connected && (this.phase === "final" ? !!this.finalState?.finalists.includes(team.id) : this.phase === "playoff" ? !!this.playoffState?.contenders.includes(team.id) : !team.qualifiedForFinal); }
   private clampScores() {
-    for(const team of this.teams)team.score=Math.max(0,team.score);
+    for(const team of this.teams)team.score=Math.max(Math.min(0,team.startingScore??0),team.score);
     if(this.finalState)for(const id of this.finalState.finalists)this.finalState.scores[id]=Math.max(0,this.finalState.scores[id]);
   }
   private award(team: Team, points: number) {
     if(this.phase === "playoff") { if(points>0)this.playoffState!.scores[team.id]++; }
     else if (this.phase === "final") this.finalState!.scores[team.id] = Math.max(0,this.finalState!.scores[team.id] + points);
-    else team.score = Math.max(0,team.score + points);
+    else team.score = Math.max(Math.min(0,team.startingScore??0),team.score + points);
   }
 
   startReading() {
@@ -916,6 +927,7 @@ export class GameEngine {
   adjustScore(teamId: string, delta: number) {
     const team = this.teams.find((t) => t.id === teamId);
     if (this.phase === "ended" || (this.playoffState && !this.finalState) || !team || !Number.isSafeInteger(delta) || Math.abs(delta) > 100000) return;
+    if(this.phase==="lobby"){this.setStartingScore(teamId,team.score+delta);return;}
     this.checkpoint("justerte poeng");
     this.award(team, delta);
     this.log(`Verten justerte poengene til ${team.name} med ${delta > 0 ? "+" : ""}${delta}.`);

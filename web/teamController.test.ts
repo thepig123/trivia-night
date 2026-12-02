@@ -117,3 +117,12 @@ test("safe teams sit out cutoff ties and duel phones show the reset scores",()=>
   const duel=render(game,c.id);assert.match(duel,/Duell om andre finaleplass/);assert.match(duel,/av 3/);assert.match(duel,/Begge lag starter på null/);assert.match(duel,/0 riktige/);
   assert.match(render(game,d.id),/UTE AV KVALIFISERINGEN/);
 });
+
+
+import StartingScoreControl from "./src/components/StartingScoreControl.js";
+test("negative starting scores render on phones and in the lobby editor",()=>{
+  const game=new GameEngine("NEG1",questions),team=game.addTeam("Handicap");game.setStartingScore(team.id,-1000);
+  assert.match(render(game,team.id),/-1000/);
+  const control=renderToStaticMarkup(createElement(StartingScoreControl,{team,disabled:false,onSave:()=>{}}));
+  assert.match(control,/Startpoeng for Handicap/);assert.match(control,/value="-1000"/);assert.match(control,/Sett startpoeng/);
+});

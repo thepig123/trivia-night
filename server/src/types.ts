@@ -73,6 +73,7 @@ export interface Team {
   name: string;
   color: string; // hex, assigned from the palette on join
   score: number;
+  startingScore?: number; // negative starting scores define the main-round floor
   connected: boolean;
   qualifiedForFinal: boolean;
   finalScore?: number;
@@ -275,6 +276,7 @@ export type ClientMessage =
   | { type: "host:skip_question"; roomCode: string }
   | { type: "host:pause"; roomCode: string }
   | { type: "host:resume"; roomCode: string }
+  | { type: "host:set_starting_score"; roomCode: string; teamId: string; score: number }
   | { type: "host:adjust_score"; roomCode: string; teamId: string; delta: number }
   | { type: "host:undo"; roomCode: string }
   | { type: "host:replace_question"; roomCode: string }

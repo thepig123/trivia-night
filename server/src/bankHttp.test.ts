@@ -84,6 +84,7 @@ test("team presence survives closing one of two resumed connections; TV cannot u
     next=message(host,"state:host");b.close();assert.equal((await next).state.teams[0].connected,false);
     const tv=await connect(base);sockets.push(tv);let publicNext=message(tv,"state:public");tv.send(JSON.stringify({type:"tv:hello",roomCode:code}));await publicNext;
     const error=message(tv,"error");tv.send(JSON.stringify({type:"host:choose_route",roomCode:code,nodeId:"any"}));assert.match((await error).message,/vert/);
+    const deniedStart=message(tv,"error");tv.send(JSON.stringify({type:"host:set_starting_score",roomCode:code,teamId:identity.teamId,score:-1000}));assert.match((await deniedStart).message,/vert/);
     for(const ws of sockets)ws.terminate();await stop(server.child,"SIGKILL");server=undefined;
     server=await start(directory);const recoveredTeam=await connect(server.base);sockets.push(recoveredTeam);
     const rejoined=message(recoveredTeam,"team:joined");const recoveredPublic=message(recoveredTeam,"state:public");
@@ -228,7 +229,9 @@ test("event nights recover without environment flags and require editor authenti
     let next=message(host,"state:host");host.send(JSON.stringify({type:"host:create_room",adminKey:"integration-test-key",eventMode:true}));let state=(await next).state;const code=state.roomCode;
     assert.equal(state.eventMode,true);
     for(let i=0;i<2;i++){next=message(host,"state:host");host.send(JSON.stringify({type:"host:add_team",roomCode:code}));state=(await next).state;}
-    // The lobby itself is recoverable, including manual score corrections.
+    // The lobby itself is recoverable, including negative starting handicaps.
+    next=message(host,"state:host");host.send(JSON.stringify({type:"host:set_starting_score",roomCode:code,teamId:state.teams[0].id,score:-1000}));state=(await next).state;
+    assert.equal(state.teams[0].score,-1000);assert.equal(state.teams[0].startingScore,-1000);
     next=message(host,"state:host");host.send(JSON.stringify({type:"host:adjust_score",roomCode:code,teamId:state.teams[0].id,delta:100}));await next;
     for(const ws of sockets)ws.terminate(); await stop(server.child,"SIGKILL");server=undefined;
     server=await start(directory,false);
@@ -237,7 +240,7 @@ test("event nights recover without environment flags and require editor authenti
     const list=message(freshHost,"host:events");freshHost.send(JSON.stringify({type:"host:list_events",adminKey:"integration-test-key"}));const events=(await list).events;
     assert.equal(events.length,1);assert.equal(events[0].roomCode,code);assert.equal(events[0].teams.length,2);assert.equal(events[0].hostToken,undefined);
     next=message(freshHost,"state:host");freshHost.send(JSON.stringify({type:"host:recover_event",roomCode:code,adminKey:"integration-test-key"}));state=(await next).state;
-    assert.equal(state.eventMode,true);assert.equal(state.paused,true);assert.equal(state.teams.length,2);assert.equal(state.teams[0].score,100);
+    assert.equal(state.eventMode,true);assert.equal(state.paused,true);assert.equal(state.teams.length,2);assert.equal(state.teams[0].score,-900);assert.equal(state.teams[0].startingScore,-900);
   } finally {for(const ws of sockets)ws.terminate();if(server)await stop(server.child);rmSync(directory,{recursive:true,force:true});}
 });
 

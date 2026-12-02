@@ -765,3 +765,10 @@ summary { cursor: pointer; padding: 8px 0; }
 
 .question-audio {display:flex;gap:.75rem;align-items:center;justify-content:center;flex-wrap:wrap;margin:1rem 0;}
 .question-audio .btn {width:auto;}
+
+.starting-score {flex-basis:100%;display:flex;flex-wrap:wrap;align-items:end;gap:.5rem;margin:.5rem 0;}
+.starting-score label {display:grid;gap:.25rem;flex:1;min-width:10rem;}
+.starting-score input {width:100%;min-width:0;padding:.6rem .7rem;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:var(--bg-deep);color:var(--cream);font:inherit;}
+.starting-score input:focus {outline:2px solid var(--teal);outline-offset:1px;}
+.starting-score .btn {width:auto;}
+.starting-score small {flex-basis:100%;opacity:.7;}

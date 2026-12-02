@@ -1,3 +1,4 @@
+import StartingScoreControl from "../components/StartingScoreControl";
 import StatisticsPanel from "../components/StatisticsPanel";
 import LobbySettings from "../components/LobbySettings";
 import PlayoffSummary from "../components/PlayoffSummary";
@@ -97,7 +98,7 @@ function AdminPanel({ state, roomCode, send, connected, lastError, testControlle
                   +
                 </button>
               </span>
-              {state.phase === "lobby" && <TeamLobbyControls team={t} disabled={!connected} send={send} roomCode={roomCode}/>}
+              {state.phase === "lobby" && <><StartingScoreControl team={t} disabled={!connected} onSave={score=>rc("host:set_starting_score",{teamId:t.id,score})}/><TeamLobbyControls team={t} disabled={!connected} send={send} roomCode={roomCode}/></>}
             </div>
           ))}
         </div>

@@ -17,3 +17,9 @@ test("test rooms are available only to loopback clients outside production",()=>
   assert.equal(validateMessage({type:"host:create_room",adminKey:"test",testMode:true}).type,"host:create_room");
   assert.throws(()=>validateMessage({type:"host:create_room",adminKey:"test",testMode:"true"}));
 });
+
+
+test("starting-score messages accept signed whole points and reject invalid values",()=>{
+  assert.deepEqual(validateMessage({type:"host:set_starting_score",roomCode:"ABCDE",teamId:"TEAM",score:-1000}),{type:"host:set_starting_score",roomCode:"ABCDE",teamId:"TEAM",score:-1000});
+  for(const score of ["-1000",NaN,Infinity,0.5,-100001,100001,null])assert.throws(()=>validateMessage({type:"host:set_starting_score",roomCode:"ABCDE",teamId:"TEAM",score}));
+});
