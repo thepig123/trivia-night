@@ -1,3 +1,4 @@
+import QuestionTimerBar from "../components/QuestionTimerBar";
 import QuestionAudio from "../components/QuestionAudio";
 import ProgressiveImage from "../components/ProgressiveImage";
 import {StatisticsHighlights} from "../components/StatisticsPanel";
@@ -51,6 +52,7 @@ export default function Tv() {
   return (
     <main className={`tv-screen ${publicState.phase==="lobby"?"tv-screen--lobby":""}`}>
       <PauseOverlay paused={publicState.paused}/>
+      <QuestionTimerBar clock={publicState.questionClock} phase={questionPhase} mode={publicState.activeQuestionPublic?.mode} paused={publicState.paused} connected={connected}/>
       {!connected && <div role="status" className="error-banner">Mistet forbindelsen. Kobler til igjen…</div>}
       {lastError && <div role="alert" className="error-banner">{lastError}</div>}
       <header className="tv-header">

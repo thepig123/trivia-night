@@ -307,8 +307,10 @@ rooms, and the question bank is not changed by creating a test room.
   clear the old responder highlight before route selection.
 - **Bytt aktivt spørsmål** swaps in an unused question, clears buzzes/private
   answers and returns to reading preparation. The old question stays used.
-- Ordinary questions have a 15-second server clock (closest-number rounds are untimed), without a visible countdown on TV,
-  phones or the host panel. The question card stays over the map during reading,
+- Ordinary questions have a 15-second server clock (closest-number rounds are untimed), with a subtle TV countdown bar that shrinks from both sides toward its centre
+  while buzzers are open, turning amber in the final five seconds. It freezes on
+  pause and is hidden during reading/adjudication, disconnection and untimed
+  closest-number questions. Phones and the host have no visible countdown. The question card stays over the map during reading,
   buzzing, spoken answers and the wait for host reveal. Audio pauses on buzz.
 - A buzz freezes the question clock. After seven seconds, the TV plays one
   warning chime. It does **not** deduct points, lock out the team or release its

@@ -41,3 +41,19 @@ test("playoff summary shows head starts separately from actual correct answers",
   const html=renderToStaticMarkup(<PlayoffSummary state={game.toPublicState()}/>);
   assert.match(html,/4 poeng/);assert.match(html,/2 riktige \+ 2 i forsprang/);assert.match(html,/maks \+2/);
 });
+
+
+import QuestionTimerBar,{timerBarState} from "./src/components/QuestionTimerBar.js";
+test("TV countdown contracts around its centre and warns only in the last five seconds",()=>{
+  assert.deepEqual(timerBarState(15000),{ratio:1,seconds:15,urgent:false});
+  assert.deepEqual(timerBarState(7500),{ratio:.5,seconds:7.5,urgent:false});
+  assert.deepEqual(timerBarState(5000),{ratio:1/3,seconds:5,urgent:true});
+  assert.equal(timerBarState(-100).ratio,0);assert.equal(timerBarState(20000).ratio,1);
+  const clock={kind:"question" as const,remainingMs:7500,deadline:100000,questionRemainingMs:7500,warningId:null};
+  const render=(extra:object={})=>renderToStaticMarkup(React.createElement(QuestionTimerBar,{clock,phase:"buzzing",mode:"buzzer",paused:false,connected:true,...extra}));
+  assert.match(render(),/scaleX\(0.5\)/);assert.match(render(),/aria-valuenow="7.5"/);
+  for(const phase of ["reading","adjudicating","resolved","route_choice","ended"])assert.equal(render({phase}),"");
+  assert.equal(render({mode:"closest"}),"");assert.equal(render({connected:false}),"");
+  assert.equal(render({clock:{...clock,kind:"answer"}}),"");
+  assert.match(render({paused:true,clock:{...clock,deadline:null}}),/scaleX\(0.5\)/);
+});
