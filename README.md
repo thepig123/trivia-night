@@ -121,9 +121,8 @@ exit; the following row always restores a choice.
 3. Teams tap **BUZZ** on their phones. The server timestamps the first valid
    buzz and locks in adjudication order.
 4. Host marks **Correct** or **Wrong** for the team that's up.
-   - Correct → points awarded, that team becomes "controlling," and (once
-     the route-choice screen resolves) chooses the next of three route
-     nodes.
+   - Correct → points awarded. The host selects the next route in the host panel;
+     everyone follows the map on TV. Phones contain buzzers and answer inputs.
    - Wrong → that team is locked out for this question; buzzing reopens for
      everyone else still eligible.
 5. The first team to reach the target (10,000 by default) wins the first Final
@@ -151,12 +150,12 @@ The TV is deliberately minimal: the route map owns the full central stage and
 an edge-to-edge, fixed-height scoreboard spans the bottom. Each team receives
 an equal-width cell, so three to five teams cannot overlap or resize each other.
 The current responder is highlighted inside its cell without moving layout.
-Tier values remain on the phone UI rather than occupying permanent TV space.
+Tier values are available in the host panel rather than occupying permanent TV space.
 
 Category and interaction are independent. A Gutta question can use text/emoji,
 image/audio buzzer, or private multiple choice just like any other category.
 Private-choice answers stay hidden until the host reveals; every correct team
-scores and the trailing correct non-finalist receives route control.
+scores; the host selects the next route.
 
 ## Decisions I made to get to a playable build
 
@@ -295,7 +294,8 @@ rooms, and the question bank is not changed by creating a test room.
 
 - At least two teams must join before the first question starts. The host can
   correct names/player names and remove teams while still in the lobby.
-- The host can override a legal route choice if the controlling phone is offline.
+- Only the host selects routes. Phones never display a map or send route choices.
+  Skipped questions also return to host route selection.
 - Presence is counted across all connections for a team; closing one tab does
   not disconnect another. Socket heartbeats detect stale connections. When the
   last host connection closes, the game pauses until the host resumes it.
@@ -403,8 +403,8 @@ before the evening; automatic saves are local to that computer.
 
 The host's **Neste handling** panel presents the current action: read, open
 answers, judge Correct/Wrong, reveal private answers or advance the Final.
-Less frequent controls are under **Flere kontroller** / **Flere finalekontroller**;
-route override is expandable. The private host panel shows elapsed wall-clock
+Main controls are grouped at the top. Route selection appears directly below
+them when the host needs to choose a path. The private host panel shows elapsed wall-clock
 minutes, completed questions and observed average seconds per question, including
 pauses. It does not change the target score automatically.
 
@@ -548,10 +548,10 @@ advance the question or reset scoring.
 
 ## Evening statistics
 
-Open **Statistikk for kvelden** in the host panel for live team and category
-results, with a CSV export. The TV winner screen shows highlights, and phones
-show their team's summary after the evening. Full public statistics are sent
-only after the game ends. The host can inspect them throughout.
+After the game, **Vis statistikk på TV** opens a dedicated statistics page;
+**Vis vinner på TV** returns to the winner screen. The host also has a detailed
+summary with CSV export, and phones show their team's summary.
+Full public statistics are sent only after the game ends.
 
 Tracked per team: valid buzz count, first (non-rebound) buzz count, average /
 fastest / slowest buzz, correct and incorrect judgments, accuracy, available

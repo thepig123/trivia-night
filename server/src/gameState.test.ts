@@ -98,7 +98,7 @@ test("a route never forces more than one single-choice encounter", () => {
     forcedRun = legal.length === 1 ? forcedRun + 1 : 0;
     assert.ok(forcedRun <= 1);
     game.phase = "route_choice"; game.controllingTeamId = team.id;
-    game.chooseRoute(team.id, legal[0].id);
+    game.chooseRouteByHost(legal[0].id);
   }
 });
 
@@ -107,7 +107,7 @@ function chooseTestRoute(game: GameEngine, nodeId: string) {
   const team = game.teams[0] ?? game.addTeam("Route team");
   game.phase = "route_choice";
   game.controllingTeamId = team.id;
-  game.chooseRoute(team.id, nodeId);
+  game.chooseRouteByHost(nodeId);
   return game.map;
 }
 
@@ -139,13 +139,17 @@ test("friend-group rounds score every correct team and give trailing winner rout
   assert.equal(game.phase, "route_choice");
 });
 
-test("skipping auto-selects a route and activates the next question", () => {
+test("skipping waits for the host to select the next route", () => {
   const { game } = activeGame();
   const previousStep = game.map.currentStep;
   game.skipQuestion();
 
-  assert.equal(game.map.currentStep, previousStep + 1);
-  assert.equal(game.phase, "map");
+  assert.equal(game.map.currentStep, previousStep);
+  assert.equal(game.phase, "route_choice");
+  assert.equal(game.activeQuestion,null);
+  game.chooseRouteByHost(game.toHostState().legalNextNodeIds[0]);
+  assert.equal(game.map.currentStep,previousStep+1);
+  assert.equal(game.phase,"map");
   assert.ok(game.activeNodeId);
   assert.equal(game.controllingTeamId, null);
 });
@@ -216,7 +220,7 @@ test("friend answer includes the host even when the host is not playing", () => 
   assert.equal(team.score, 500);
 });
 
-test("host can rescue a disconnected route controller but cannot select illegal routes", () => {
+test("host can select a route even when teams disconnect but cannot select illegal routes", () => {
   const {game,team}=activeGame();game.startReading();game.openBuzzers();game.registerBuzz(team.id);game.markCorrect(team.id);
   game.setConnected(team.id,false);
   game.chooseRouteByHost("illegal");assert.equal(game.phase,"route_choice");
@@ -232,7 +236,7 @@ test("wrong answers and manual deductions stop at zero while lockouts still appl
   game.markWrong(team.id);assert.equal(team.score,0);assert.equal(game.registerBuzz(team.id),false);
   game.registerBuzz(other.id);game.markWrong(other.id);assert.equal(game.phase,"dead_question");
   game.openBuzzers();assert.equal(game.phase,"dead_question");
-  game.skipQuestion();assert.equal(game.phase,"map");
+  game.skipQuestion();assert.equal(game.phase,"route_choice");
   game.adjustScore(team.id,-100);assert.equal(team.score,0);
   game.adjustScore(team.id,NaN);assert.equal(team.score,0);
 });
@@ -403,7 +407,7 @@ test("revealed cards can be dismissed, shown again, and reset for the next readi
   game.revealQuestion();
   assert.ok(game.toPublicState().revealedQuestion);
   assert.equal(game.toPublicState().questionCardDismissed, false);
-  game.dismissQuestionCard(); game.skipQuestion(); game.startReading();
+  game.dismissQuestionCard(); game.skipQuestion(); game.chooseRouteByHost(game.toHostState().legalNextNodeIds[0]); game.startReading();
   assert.equal(game.toPublicState().questionCardDismissed, false);
 });
 
@@ -423,7 +427,7 @@ test("route previews consume nothing and unchosen questions remain eligible for 
     const legal = game.map.nodes.filter(n => n.status === "available");
     const chosen = legal[i % legal.length];
     const expectedCategory = chosen.category;
-    game.chooseRoute(team.id, chosen.id);
+    game.chooseRouteByHost(chosen.id);
     assert.equal(game.activeQuestion!.category, expectedCategory);
     assert.equal(game.activeQuestion!.tier, "T5");
     assert.ok(!seen.has(game.activeQuestion!.id));
@@ -476,7 +480,7 @@ test("a correct route answer automatically reveals fasit and the host can toggle
   assert.equal(game.toPublicState().revealedQuestion?.answer, question.answer);
 });
 
-test("end round, undo and resume restore route ownership, scores, pool and a working player choice", () => {
+test("end round, undo and resume restore route ownership, scores, pool and a working host choice", () => {
   const {game, team} = activeGame();
   game.addTeam("Beta");
   game.startReading(); game.openBuzzers(); game.registerBuzz(team.id); game.markCorrect(team.id);
@@ -497,12 +501,12 @@ test("end round, undo and resume restore route ownership, scores, pool and a wor
   assert.equal(JSON.stringify(game.questionPool), pool);
   assert.deepEqual(game.toPublicState().legalNextNodeIds, before.legalNextNodeIds);
   const target = before.legalNextNodeIds[0];
-  game.chooseRoute(team.id, target);
+  game.chooseRouteByHost(target);
   assert.equal(game.phase, "route_choice"); // paused actions remain blocked
   game.resume();
-  game.chooseRoute(game.teams[1].id, target);
-  assert.equal(game.phase, "route_choice"); // only the controller may choose
-  game.chooseRoute(team.id, target);
+  game.chooseRouteByHost("illegal");
+  assert.equal(game.phase, "route_choice"); // illegal host choices remain blocked
+  game.chooseRouteByHost(target);
   assert.equal(game.phase, "map");
   assert.equal(game.activeNodeId, target);
   assert.ok(game.activeQuestion);
@@ -517,7 +521,7 @@ test("curated final questions stay out of route draws and supply the finale",()=
   game.addTeam("A");game.addTeam("B");
   game.activateCurrentNode();
   assert.ok(!reserved.includes(game.activeQuestion!.id));
-  for(let i=0;i<3;i++){game.skipQuestion();assert.ok(!reserved.includes(game.activeQuestion!.id));}
+  for(let i=0;i<3;i++){game.skipQuestion();game.chooseRouteByHost(game.toHostState().legalNextNodeIds[0]);assert.ok(!reserved.includes(game.activeQuestion!.id));}
   game.teams[0].score=100;game.finishRoutePhase();
   assert.deepEqual(new Set(game.finalState!.questionIds),new Set(reserved));
 });
@@ -651,7 +655,7 @@ test("automatic finale reserves seven T1/T2 questions and protects them from rou
   assert.ok(game.reservedFinalQuestionIds.every(id=>["T1","T2"].includes(game.questionPool.find(q=>q.id===id)!.tier)));
   assert.ok([...game.reservedPlayoffQuestionIds,...game.reservedDuelQuestionIds].every(id=>!game.reservedFinalQuestionIds.includes(id)));
   game.activateCurrentNode();
-  for(let i=0;i<8;i++){assert.ok(!game.reservedFinalQuestionIds.includes(game.activeQuestion!.id));game.skipQuestion();}
+  for(let i=0;i<8;i++){assert.ok(!game.reservedFinalQuestionIds.includes(game.activeQuestion!.id));game.skipQuestion();game.chooseRouteByHost(game.toHostState().legalNextNodeIds[0]);}
   assert.ok(game.reservedFinalQuestionIds.every(id=>game.questionPool.find(q=>q.id===id)!.status==="unused"));
 });
 
@@ -708,4 +712,13 @@ test("starting scores validate integers, allow bonuses, and lock once play begin
   game.adjustScore(a.id,-1000);assert.equal(a.score,-500);
   assert.equal(game.toPublicState().teams[0].score,-500);
   game.phase="reading";assert.equal(game.setStartingScore(a.id,-2000),false);
+});
+
+test("private questions with no correct answers wait for the host route choice",()=>{
+  const {game,team}=activeGame();
+  game.activeQuestion!.mode="private_choice";game.activeQuestion!.choices=["A","B"];game.activeQuestion!.answer="A";
+  game.startReading();game.openBuzzers();game.submitFriendAnswer(team.id,"B");game.revealFriendAnswers();
+  assert.equal(game.phase,"route_choice");assert.equal(game.activeQuestion,null);
+  const nodeId=game.toHostState().legalNextNodeIds[0];assert.ok(nodeId);
+  game.chooseRouteByHost(nodeId);assert.equal(game.phase,"map");assert.equal(game.activeNodeId,nodeId);
 });

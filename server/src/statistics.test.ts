@@ -15,7 +15,7 @@ test("buzz averages, extremes and conversion exclude pause and adjudication time
     now+=5000;game.markWrong(a.id);now+=400;assert.equal(game.registerBuzz(b.id),true);game.markCorrect(b.id);
     let stats=game.toHostState().statistics;const firstA=stats.teams.find(t=>t.teamId===a.id)!,firstB=stats.teams.find(t=>t.teamId===b.id)!;
     assert.equal(firstA.averageBuzzMs,1000);assert.equal(firstB.averageBuzzMs,1400);assert.equal(firstA.wrong,1);assert.equal(firstB.correct,1);assert.equal(firstB.firstBuzzes,0);
-    const next=game.toHostState().legalNextNodeIds[0];game.chooseRoute(b.id,next);game.startReading();game.openBuzzers();now+=2000;game.registerBuzz(a.id);game.markCorrect(a.id);
+    const next=game.toHostState().legalNextNodeIds[0];game.chooseRouteByHost(next);game.startReading();game.openBuzzers();now+=2000;game.registerBuzz(a.id);game.markCorrect(a.id);
     stats=game.toHostState().statistics;const row=stats.teams.find(t=>t.teamId===a.id)!;
     assert.equal(row.averageBuzzMs,1500);assert.equal(row.fastestBuzzMs,1000);assert.equal(row.slowestBuzzMs,2000);assert.equal(row.buzzCount,2);assert.equal(row.firstBuzzes,2);assert.equal(row.correct,1);assert.equal(row.wrong,1);assert.equal(row.accuracy,.5);
     assert.equal(stats.completedQuestions,2);assert.equal(stats.categories[0].attempts,3);assert.equal(stats.hardestCategory?.category,"Music");
@@ -52,7 +52,7 @@ test("recovery preserves accumulated buzz-window time and excludes restart downt
 });
 
 test("skipped questions and category accuracy have clear sample counts",()=>{
-  const {game,a}=active();game.startReading();game.skipQuestion();
+  const {game,a}=active();game.startReading();game.skipQuestion();game.chooseRouteByHost(game.toHostState().legalNextNodeIds[0]);
   assert.equal(game.toHostState().statistics.skippedQuestions,1);assert.equal(game.toHostState().statistics.teams[0].accuracy,null);
   game.startReading();game.openBuzzers();game.registerBuzz(a.id);game.markCorrect(a.id);
   const stats=game.toHostState().statistics;assert.equal(stats.completedQuestions,2);assert.equal(stats.hardestCategory,null);assert.equal(stats.categories[0].attempts,1);
@@ -72,7 +72,7 @@ test("category difficulty reflects judged attempts with minimum sample sizes",()
     game.activeQuestion!.category=category;game.startReading();game.openBuzzers();
     for(const id of wrongIds){game.registerBuzz(id);game.markWrong(id);}
     game.registerBuzz(winnerId);game.markCorrect(winnerId);
-    game.chooseRoute(winnerId,game.toHostState().legalNextNodeIds[0]);
+    game.chooseRouteByHost(game.toHostState().legalNextNodeIds[0]);
   };
   round("Hard",[a.id],b.id);round("Hard",[a.id,b.id],c.id);
   round("Easy",[],a.id);round("Easy",[],b.id);round("Easy",[],c.id);

@@ -4,7 +4,7 @@ import LobbySettings from "../components/LobbySettings";
 import PlayoffSummary from "../components/PlayoffSummary";
 import HostFocus from "../components/HostFocus";
 import HostQuestion from "../components/HostQuestion";
-import {questionPoints} from "../types";
+import HostRouteChoice from "../components/HostRouteChoice";
 import { useEffect, useState, useRef } from "react";
 import { localTestingHost, testControllerUrl } from "../lib/testControllers";
 import { useGameSocket } from "../lib/ws";
@@ -141,10 +141,11 @@ function AdminPanel({ state, roomCode, send, connected, lastError, testControlle
         {!connected && <div role="status" className="error-banner">Mistet forbindelsen. Venter på serveren…</div>}
         {lastError && <div role="alert" className="error-banner">{lastError}</div>}
         <HostFocus state={state} connected={connected} send={send}/>
-        {(state.phase !== "ended" || (state.guttaBonus?.active && state.guttaBonusQuestion)) && <HostQuestion state={state}/>}
+        {state.phase === "route_choice" && <HostRouteChoice state={state} connected={connected} send={send}/>}
+        {((state.phase !== "ended" && state.phase !== "route_choice") || (state.guttaBonus?.active && state.guttaBonusQuestion)) && <HostQuestion state={state}/>}
         {state.phase === "lobby" && <LobbySettings state={state} connected={connected} send={send}/>}
         {state.phase === "ended" && !state.guttaBonus?.active && <StatisticsPanel statistics={state.statistics} teams={state.teams}/> }
-        {state.phase === "route_choice" && <section className="card"><h3>Overstyr rutevalg</h3><p>Bruk dette hvis laget trenger hjelp eller har mistet forbindelsen.</p><div className="control-row">{state.legalNextNodeIds.map((id: string) => {const node=state.map.nodes.find((n: any)=>n.id===id);return <button key={id} disabled={!connected||state.paused} onClick={()=>rc("host:choose_route",{nodeId:id})}>{node.category} · {questionPoints(node)} poeng</button>;})}</div></section>}
+
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h2 style={{ textTransform: "uppercase", letterSpacing: "0.04em" }}>
             {state.practice?"Teststatus":"Fase"}: <span style={{ color: "var(--teal)" }}>{state.practice?(state.phase==="ended"?"Ferdig":"Spørsmålsrunde"):state.phase}</span>

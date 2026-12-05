@@ -135,9 +135,10 @@ test("four real controllers complete route recovery, undo, qualification and a s
     assert.equal(state.currentResponderId, null);
     assert.deepEqual(state.legalNextNodeIds, choicesBeforeUndo);
     state = await rpc("host:resume");
-    const playerChoice = message(host, "state:host", m=>m.state.phase === "map");
+    const rejectedChoice = message(teams[0].ws,"error");
     teams[0].ws.send(JSON.stringify({type:"team:choose_route",roomCode:code,teamId:teams[0].teamId,nodeId:choicesBeforeUndo[0]}));
-    state = (await playerChoice).state;
+    await rejectedChoice;
+    state=await rpc("host:choose_route",{nodeId:choicesBeforeUndo[0]});
     assert.equal(state.activeNodeId, choicesBeforeUndo[0]);
     assert.ok(state.activeQuestion);
 

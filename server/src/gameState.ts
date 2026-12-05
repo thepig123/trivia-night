@@ -553,16 +553,6 @@ export class GameEngine {
     // that transition instead of returning to the route map.
     if (this.finalState !== null || this.playoffState !== null || this.phase === "qualification") return;
 
-    if (team.qualifiedForFinal) {
-      const legal = legalNextNodeIds(this.map);
-      if (legal.length) {
-        this.map = chooseRoute(this.map, legal[Math.floor(Math.random() * legal.length)], this.routePool());
-        this.controllingTeamId = null;
-        this.activateCurrentNode();
-      }
-      return;
-    }
-
     this.phase = "route_choice";
   }
 
@@ -631,33 +621,12 @@ export class GameEngine {
     this.lockedOutTeamIds = [];
     this.log("Verten hoppet over spørsmålet.");
 
-    // Nobody earned control of a skipped/dead question, so auto-select a
-    // route and keep the live game moving instead of entering an impossible
-    // route_choice state with no controlling team.
-    const legal = legalNextNodeIds(this.map);
-    if (legal.length === 0) {
+    this.controllingTeamId = null;
+    if (!legalNextNodeIds(this.map).length) {
       this.finishRoutePhase(true);
       return;
     }
-    const pick = legal[Math.floor(Math.random() * legal.length)];
-    this.map = chooseRoute(this.map, pick, this.routePool());
-    this.controllingTeamId = null;
-    this.log("Neste rute ble valgt automatisk.");
-    this.activateCurrentNode();
-  }
-
-  chooseRoute(teamId: string, nodeId: string) {
-    if (this.paused) return;
-    if (this.phase !== "route_choice") return;
-    if (this.controllingTeamId !== teamId) return;
-    const legal = legalNextNodeIds(this.map);
-    if (!legal.includes(nodeId)) return;
-    this.checkpoint("valgte rute");
-    this.map = chooseRoute(this.map, nodeId, this.routePool());
-    this.controllingTeamId = null;
-    this.phase = "map";
-    this.log(`${this.teamName(teamId)} valgte neste rute.`);
-    this.activateCurrentNode();
+    this.phase = "route_choice";
   }
 
   chooseRouteByHost(nodeId: string) {
@@ -666,7 +635,7 @@ export class GameEngine {
     this.map = chooseRoute(this.map, nodeId, this.routePool());
     this.controllingTeamId = null;
     this.phase = "map";
-    this.log("Verten valgte neste rute manuelt.");
+    this.log("Verten valgte neste rute.");
     this.activateCurrentNode();
   }
 
@@ -732,11 +701,9 @@ export class GameEngine {
     if (this.finalState || this.playoffState || this.phase === "qualification") return;
     const controller = [...correct].filter((team) => !team.qualifiedForFinal).sort((a, b) => a.score - b.score)[0];
     this.activeQuestion = null; this.activeNodeId = null; this.friendAnswers = {};
-    if (controller) { this.controllingTeamId = controller.id; this.phase = "route_choice"; }
-    else {
-      const legal = legalNextNodeIds(this.map);
-      if (legal.length) { this.map = chooseRoute(this.map, legal[Math.floor(Math.random() * legal.length)], this.routePool()); this.activateCurrentNode(); }
-    }
+    this.controllingTeamId = controller?.id ?? null;
+    if(legalNextNodeIds(this.map).length) this.phase = "route_choice";
+    else this.finishRoutePhase(true);
   }
 
   private canRevealMovieStage() {

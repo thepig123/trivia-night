@@ -280,7 +280,6 @@ export type ClientMessage =
   | { type: "team:join"; roomCode: string; teamName: string; players: string[]; photoDataUrl?: string }
   | { type: "team:resume"; roomCode: string; teamId: string; sessionToken: string }
   | { type: "team:buzz"; roomCode: string; teamId: string }
-  | { type: "team:choose_route"; roomCode: string; teamId: string; nodeId: string }
   | { type: "team:submit_friend_answer"; roomCode: string; teamId: string; answer: string }
   | { type: "tv:hello"; roomCode: string }
   | { type: "host:start_reading"; roomCode: string }

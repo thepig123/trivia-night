@@ -11,7 +11,7 @@ const fields: Record<string,string[]> = {
   "host:create_room":["adminKey","testMode?","eventMode?","practiceCount?"], "host:add_team":[], "host:remove_team":["teamId"], "host:update_team":["teamId","name","players"],
   "host:set_starting_score":["teamId","score"],
   "host:set_target":["targetScore"], "host:resume_room":["sessionToken"], "team:join":["teamName","players","photoDataUrl?"],
-  "team:resume":["teamId","sessionToken"], "team:buzz":["teamId"], "team:choose_route":["teamId","nodeId"],
+  "team:resume":["teamId","sessionToken"], "team:buzz":["teamId"],
   "host:choose_route":["nodeId"], "team:submit_friend_answer":["teamId","answer"], "tv:hello":[],
   "host:start_reading":[], "host:open_buzzers":[], "host:mark_correct":["teamId"], "host:mark_wrong":["teamId"],
   "host:skip_question":[], "host:pause":[], "host:resume":[], "host:adjust_score":["teamId","delta"],

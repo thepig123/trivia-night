@@ -22,39 +22,31 @@ function render(game: GameEngine, teamId: string, connected = true) {
   }));
 }
 
-test("end-round undo keeps route choices visible while paused and enables them on resume", () => {
+test("phones show host route selection after undo, pause, resume and disconnection without a map", () => {
   const {game, team} = routeGame();
-  const paths = game.toPublicState().legalNextNodeIds;
-  game.finishRoutePhase();
-  game.undo();
-  assert.equal(game.phase, "route_choice");
-  assert.equal(game.paused, true);
-  const paused = render(game, team.id);
-  assert.match(paused, /Velg rute/);
-  assert.match(paused, /Spillet er satt på pause/);
-  assert.doesNotMatch(paused, /DERES TUR!|buzzer-wrap|choose route/);
+  const paths=game.toHostState().legalNextNodeIds;
+  game.finishRoutePhase();game.undo();
+  assert.equal(game.phase,"route_choice");
+  for(const connected of [true,false]) {
+    const html=render(game,team.id,connected);
+    assert.match(html,/Verten velger neste rute/);
+    assert.match(html,/Spillet er satt på pause/);
+    assert.doesNotMatch(html,/route-map|Velg rute|choose route|DERES TUR!|buzzer-wrap/);
+  }
   game.resume();
-  const resumed = render(game, team.id);
-  assert.match(resumed, /choose route/);
-  assert.doesNotMatch(resumed, /Spillet er satt på pause|DERES TUR!/);
-  game.chooseRoute(team.id, paths[0]);
-  assert.equal(game.phase, "map");
-  assert.ok(game.activeQuestion);
+  for(const other of game.teams) {
+    const html=render(game,other.id);
+    assert.match(html,/Verten velger neste rute/);
+    assert.doesNotMatch(html,/route-map|Velg rute|choose route|DERES TUR!|buzzer-wrap/);
+  }
+  game.chooseRouteByHost(paths[0]);assert.equal(game.phase,"map");assert.ok(game.activeQuestion);
 });
 
-test("waiting teams see who chooses the route, not a stale responder buzzer", () => {
-  const {game} = routeGame();
-  const html = render(game, game.teams[1].id);
-  assert.match(html, /Alpha velger veien videre/);
-  assert.doesNotMatch(html, /DERES TUR!|buzzer-wrap/);
-});
-
-test("disconnected route controller keeps its map but cannot select a route", () => {
-  const {game, team} = routeGame();
-  const html = render(game, team.id, false);
-  assert.match(html, /Velg rute/);
-  assert.match(html, /Mistet forbindelsen/);
-  assert.doesNotMatch(html, /choose route|DERES TUR!/);
+test("ordinary phone gameplay has a buzzer and never a route map",()=>{
+  const {game,team}=routeGame();game.chooseRouteByHost(game.toHostState().legalNextNodeIds[0]);
+  game.startReading();game.openBuzzers();
+  const html=render(game,team.id);
+  assert.match(html,/buzzer-wrap/);assert.doesNotMatch(html,/route-map|choose route/);
 });
 
 test("pausing an adjudication shows PAUSE instead of the active answering highlight", () => {
@@ -125,4 +117,14 @@ test("negative starting scores render on phones and in the lobby editor",()=>{
   assert.match(render(game,team.id),/-1000/);
   const control=renderToStaticMarkup(createElement(StartingScoreControl,{team,disabled:false,onSave:()=>{}}));
   assert.match(control,/Startpoeng for Handicap/);assert.match(control,/value="-1000"/);assert.match(control,/Sett startpoeng/);
+});
+
+import HostRouteChoice from "./src/components/HostRouteChoice.js";
+test("host alone has clickable legal paths, disabled during pause and disconnection",()=>{
+  const {game}=routeGame();
+  const host=(connected=true)=>renderToStaticMarkup(createElement(HostRouteChoice,{state:game.toHostState(),connected,send:()=>{}}));
+  assert.match(host(),/Velg neste rute/);assert.match(host(),/choose route/);
+  assert.doesNotMatch(host(false),/choose route/);
+  game.pause();assert.doesNotMatch(host(),/choose route/);
+  game.resume();assert.match(host(),/choose route/);
 });

@@ -269,13 +269,6 @@ wss.on("connection", (ws, request) => {
           const room = requireHost(ws, info, msg.roomCode); if (!room) return;
           room.chooseRouteByHost(msg.nodeId); broadcast(msg.roomCode); break;
         }
-        case "team:choose_route": {
-          const room = requireTeam(ws, info, msg.roomCode, msg.teamId);
-          if (!room) return;
-          room.chooseRoute(msg.teamId, msg.nodeId);
-          broadcast(msg.roomCode);
-          break;
-        }
         case "team:submit_friend_answer": {
           const room = requireTeam(ws, info, msg.roomCode, msg.teamId); if (!room) return;
           room.submitFriendAnswer(msg.teamId, msg.answer); broadcast(msg.roomCode); break;

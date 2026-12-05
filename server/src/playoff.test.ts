@@ -27,7 +27,7 @@ test("first target hit freezes the route and starts exactly five reserved, equal
   assert.deepEqual(game.playoffState!.scores,{[b.id]:0,[c.id]:0,[d.id]:0});
   assert.equal(game.toPublicState().activeQuestionPublic?.points,1);
   assert.ok(finalIds.every(id=>game.questionPool.find(q=>q.id===id)!.status==="unused"));
-  const map=JSON.stringify(game.map);game.chooseRoute(first.id,game.map.nodes.find(n=>n.status==="available")!.id);assert.equal(JSON.stringify(game.map),map);
+  const map=JSON.stringify(game.map);game.chooseRouteByHost(game.map.nodes.find(n=>n.status==="available")!.id);assert.equal(JSON.stringify(game.map),map);
   game.startReading();game.openBuzzers();assert.equal(game.registerBuzz(first.id),false);
   game.adjustScore(c.id,10000);assert.equal(c.score,100);assert.equal(game.playoffState!.scores[c.id],0);
 });
@@ -142,7 +142,7 @@ test("automatic playoff reservation keeps five available until the first target 
   const game=new GameEngine("AUTOQ",source.questionPool.map(q=>({...q,status:"unused"})),source.reservedFinalQuestionIds);
   const a=game.addTeam("A");game.addTeam("B");game.addTeam("C");game.addTeam("D");
   const held=[...game.reservedPlayoffQuestionIds];assert.equal(held.length,5);
-  game.activateCurrentNode();for(let i=0;i<3;i++){assert.ok(!held.includes(game.activeQuestion!.id));game.skipQuestion();}
+  game.activateCurrentNode();for(let i=0;i<3;i++){assert.ok(!held.includes(game.activeQuestion!.id));game.skipQuestion();game.chooseRouteByHost(game.toHostState().legalNextNodeIds[0]);}
   a.score=10000;game.setTargetScore(10000);
   assert.equal(game.phase,"playoff");assert.deepEqual(new Set(game.playoffState!.questionIds),new Set(held));
 });

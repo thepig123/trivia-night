@@ -4,7 +4,6 @@ import {buzzTime} from "./StatisticsPanel";
 import PauseOverlay from "./PauseOverlay";
 import PlayoffSummary from "./PlayoffSummary";
 import NumericAnswerPanel from "./NumericAnswerPanel";
-import RouteMap, { TierLegend } from "./RouteMap";
 
 export default function TeamController({ roomCode, teamId, publicState, send, connected, lastError, testControllers }: any) {
   const me = publicState?.teams.find((t: any) => t.id === teamId);
@@ -17,7 +16,6 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
   const iAmLocked = publicState?.lockedOutTeamIds?.includes(teamId);
   const iAmFirst = phase === "adjudicating" && publicState?.currentResponderId === teamId;
   const canBuzz = connected && !publicState?.paused && phase === "buzzing" && (!inFinal || isFinalist) && (!inPlayoff || isContender) && (inFinal || !me?.qualifiedForFinal) && publicState?.activeQuestionPublic?.mode !== "closest" && !iBuzzed && !iAmLocked;
-  const isControlling = phase === "route_choice" && publicState?.controllingTeamId === teamId;
   const isFriendRound = ["friend_group", "private_choice"].includes(publicState?.activeQuestionPublic?.mode);
   const friendSubmitted = publicState?.friendAnswersSubmitted?.includes(teamId);
   const qualified = me?.qualifiedForFinal && !inFinal;
@@ -61,19 +59,7 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
       </div>
 
       {inPlayoff && <PlayoffSummary state={publicState}/>}
-      {publicState?.practice&&publicState.phase==="ended"?<div className="qualified-card"><strong>KATEGORITESTEN ER FERDIG</strong><span>Hovedspillet er uendret.</span></div>:publicState?.phase === "ended" ? <div className="qualified-card"><strong>{publicState.finalState.winnerIds.includes(teamId) ? "🏆 GRATULERER!" : "SPILLET ER FERDIG"}</strong><span>{publicState.finalState.winnerIds.map((id:string)=>publicState.teams.find((t:any)=>t.id===id)?.name).join(" og ")} vant.</span></div> : inFinal && !isFinalist ? <div className="qualified-card"><strong>FINALE</strong><span>Følg finalen på TV.</span></div> : inPlayoff && !isContender && !qualified ? <div className="qualified-card"><strong>{publicState.playoffState?.safeTeamIds?.includes(teamId)?"KLAR FOR DUELLEN":"UTE AV KVALIFISERINGEN"}</strong><span>Følg kampen om andreplassen på TV.</span></div> : qualified ? <div className="qualified-card"><strong>FINALIST</strong><span>Finaleplassen er sikret. Følg kampen mellom de andre lagene.</span></div> : isControlling ? (
-        <div className="map-choice-wrap">
-          <h3>Velg rute</h3>
-          <p>{publicState.paused ? "Rutevalget fortsetter når verten opphever pausen." : !connected ? "Kobler til igjen før dere kan velge rute…" : "Velg mellom de lysende kategoriene."}</p>
-          <RouteMap
-            map={publicState.map}
-            legalNodeIds={publicState.legalNextNodeIds}
-            interactive={connected && !publicState.paused}
-            onChoose={(nodeId) => send({ type: "team:choose_route", roomCode, teamId, nodeId })}
-          />
-          <TierLegend compact />
-        </div>
-      ) : publicState?.activeQuestionPublic?.mode === "closest" && phase === "buzzing" ? (
+      {publicState?.practice&&publicState.phase==="ended"?<div className="qualified-card"><strong>KATEGORITESTEN ER FERDIG</strong><span>Hovedspillet er uendret.</span></div>:publicState?.phase === "ended" ? <div className="qualified-card"><strong>{publicState.finalState.winnerIds.includes(teamId) ? "🏆 GRATULERER!" : "SPILLET ER FERDIG"}</strong><span>{publicState.finalState.winnerIds.map((id:string)=>publicState.teams.find((t:any)=>t.id===id)?.name).join(" og ")} vant.</span></div> : inFinal && !isFinalist ? <div className="qualified-card"><strong>FINALE</strong><span>Følg finalen på TV.</span></div> : inPlayoff && !isContender && !qualified ? <div className="qualified-card"><strong>{publicState.playoffState?.safeTeamIds?.includes(teamId)?"KLAR FOR DUELLEN":"UTE AV KVALIFISERINGEN"}</strong><span>Følg kampen om andreplassen på TV.</span></div> : qualified ? <div className="qualified-card"><strong>FINALIST</strong><span>Finaleplassen er sikret. Følg kampen mellom de andre lagene.</span></div> : publicState?.activeQuestionPublic?.mode === "closest" && phase === "buzzing" ? (
         <NumericAnswerPanel key={publicState.activeQuestionPublic.id} disabled={!connected || publicState.paused} submitted={!!friendSubmitted} onSubmit={answer=>send({type:"team:submit_friend_answer",roomCode,teamId,answer})}/>
       ) : isFriendRound && phase === "buzzing" ? (
         <div className="friend-answer-panel">
@@ -83,8 +69,7 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
         </div>
       ) : (
         <>
-          {!inPlayoff && !inFinal && publicState?.map && <RouteMap map={publicState.map} legalNodeIds={publicState.legalNextNodeIds} />}
-          {phase === "route_choice" ? <div className="qualified-card"><strong>NESTE RUTE VELGES</strong><span>{publicState.teams.find((t: any) => t.id === publicState.controllingTeamId)?.name ?? "Verten"} velger veien videre.</span></div> : <div className="buzzer-wrap">
+          {phase === "route_choice" ? <div className="qualified-card"><strong>NESTE RUTE VELGES</strong><span>Verten velger neste rute. Følg med på TV.</span></div> : <div className="buzzer-wrap">
             <button
               className={buzzerClass}
               disabled={!canBuzz}

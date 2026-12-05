@@ -28,3 +28,8 @@ test("end-screen messages only accept the two supported TV pages",()=>{
   for(const screen of ["winner","statistics"]) assert.equal(validateMessage({type:"host:set_end_screen",roomCode:"ABCDE",screen}).type,"host:set_end_screen");
   for(const screen of ["question","",null,true]) assert.throws(()=>validateMessage({type:"host:set_end_screen",roomCode:"ABCDE",screen}));
 });
+
+test("route choices are host-only and legacy team route messages are rejected",()=>{
+  assert.throws(()=>validateMessage({type:"team:choose_route",roomCode:"ABCDE",teamId:"TEAM",nodeId:"NODE"}));
+  assert.equal(validateMessage({type:"host:choose_route",roomCode:"ABCDE",nodeId:"NODE"}).type,"host:choose_route");
+});
