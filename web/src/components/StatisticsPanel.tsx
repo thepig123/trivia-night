@@ -15,7 +15,7 @@ export function statisticsCsv(statistics:GameStats,teams:Team[]):string {
 }
 export default function StatisticsPanel({statistics,teams}:{statistics:GameStats;teams:Team[]}) {
   const exportCsv=()=>{const url=URL.createObjectURL(new Blob([statisticsCsv(statistics,teams)],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="quiz-med-gutta-statistikk.csv";a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);};
-  return <details className="card statistics-panel"><summary>Statistikk for kvelden · {statistics.completedQuestions} avsluttede spørsmål</summary>
+  return <section className="card statistics-panel"><h2>Statistikk for kvelden · {statistics.completedQuestions} avsluttede spørsmål</h2>
     <p>{statistics.skippedQuestions} spørsmål hoppet over. Korrigeringer med Angre oppdaterer tallene; byttede spørsmål holdes utenfor.</p>
     <div className="statistics-panel__table"><table><thead><tr><th>Lag</th><th>Riktig / feil</th><th>Treff</th><th>Buzz</th><th>Første buzz</th><th>Snitt</th><th>Raskest</th><th>Tregest</th></tr></thead><tbody>{statistics.teams.map(row=><tr key={row.teamId}><td>{teams.find(t=>t.id===row.teamId)?.name}</td><td>{row.correct} / {row.wrong}</td><td>{percent(row.accuracy)}</td><td>{row.buzzCount}</td><td>{row.firstBuzzes}</td><td>{buzzTime(row.averageBuzzMs)}</td><td>{buzzTime(row.fastestBuzzMs)}</td><td>{buzzTime(row.slowestBuzzMs)}</td></tr>)}</tbody></table></div>
     <p><small>Buzztid måles på serveren fra svar åpnes, uten pauser og vertens vurderingstid. Rebound-buzz er med. Ugyldige/for tidlige trykk teller ikke. Treffprosent bruker bare vurderte svar, ikke ubesvarte spørsmål.</small></p>
@@ -24,7 +24,7 @@ export default function StatisticsPanel({statistics,teams}:{statistics:GameStats
     <div className="statistics-panel__table"><CategoryTable categories={statistics.categories}/></div>
     {statistics.teams.map(row=><details key={row.teamId}><summary>{teams.find(t=>t.id===row.teamId)?.name} · kategorier og runder</summary><p>{row.mainCorrect} riktige i hovedrunden · {row.playoffCorrect} i kvalifiseringen · {row.finalCorrect} i finalen. {row.questionsSeen} avsluttede spørsmål tilgjengelige for laget.</p><CategoryTable categories={row.categories}/></details>)}
     <button className="btn ghost" onClick={exportCsv}>Last ned statistikk · CSV</button>
-  </details>;
+  </section>;
 }
 export function StatisticsHighlights({statistics,teams}:{statistics:GameStats;teams:Team[]}) {
   const name=(id:string)=>teams.find(t=>t.id===id)?.name??"Ukjent lag";

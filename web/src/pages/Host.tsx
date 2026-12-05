@@ -3,7 +3,8 @@ import StatisticsPanel from "../components/StatisticsPanel";
 import LobbySettings from "../components/LobbySettings";
 import PlayoffSummary from "../components/PlayoffSummary";
 import HostFocus from "../components/HostFocus";
-import { questionPoints, isGutta } from "../types";
+import HostQuestion from "../components/HostQuestion";
+import {questionPoints} from "../types";
 import { useEffect, useState, useRef } from "react";
 import { localTestingHost, testControllerUrl } from "../lib/testControllers";
 import { useGameSocket } from "../lib/ws";
@@ -68,7 +69,6 @@ export default function Host() {
 
 function AdminPanel({ state, roomCode, send, connected, lastError, testControllers }: any) {
   const rc = (type: string, extra: object = {}) => send({ type, roomCode, ...extra });
-  const activeNode = state.map.nodes.find((n: any) => n.id === state.activeNodeId);
 
   return (
     <div className="admin-shell">
@@ -141,9 +141,10 @@ function AdminPanel({ state, roomCode, send, connected, lastError, testControlle
         {!connected && <div role="status" className="error-banner">Mistet forbindelsen. Venter på serveren…</div>}
         {lastError && <div role="alert" className="error-banner">{lastError}</div>}
         <HostFocus state={state} connected={connected} send={send}/>
-        <LobbySettings state={state} connected={connected} send={send}/>
-        <StatisticsPanel statistics={state.statistics} teams={state.teams}/>
-        {state.phase === "route_choice" && <details className="card"><summary>Overstyr rutevalg</summary><p>Bruk dette hvis laget trenger hjelp eller har mistet forbindelsen.</p><div className="control-row">{state.legalNextNodeIds.map((id: string) => {const node=state.map.nodes.find((n: any)=>n.id===id);return <button key={id} disabled={!connected||state.paused} onClick={()=>rc("host:choose_route",{nodeId:id})}>{node.category} · {questionPoints(node)} poeng</button>;})}</div></details>}
+        {(state.phase !== "ended" || (state.guttaBonus?.active && state.guttaBonusQuestion)) && <HostQuestion state={state}/>}
+        {state.phase === "lobby" && <LobbySettings state={state} connected={connected} send={send}/>}
+        {state.phase === "ended" && !state.guttaBonus?.active && <StatisticsPanel statistics={state.statistics} teams={state.teams}/> }
+        {state.phase === "route_choice" && <section className="card"><h3>Overstyr rutevalg</h3><p>Bruk dette hvis laget trenger hjelp eller har mistet forbindelsen.</p><div className="control-row">{state.legalNextNodeIds.map((id: string) => {const node=state.map.nodes.find((n: any)=>n.id===id);return <button key={id} disabled={!connected||state.paused} onClick={()=>rc("host:choose_route",{nodeId:id})}>{node.category} · {questionPoints(node)} poeng</button>;})}</div></section>}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h2 style={{ textTransform: "uppercase", letterSpacing: "0.04em" }}>
             {state.practice?"Teststatus":"Fase"}: <span style={{ color: "var(--teal)" }}>{state.practice?(state.phase==="ended"?"Ferdig":"Spørsmålsrunde"):state.phase}</span>
@@ -151,72 +152,10 @@ function AdminPanel({ state, roomCode, send, connected, lastError, testControlle
           {state.paused && <span className="chip" style={{ background: "var(--coral)" }}>PAUSE</span>}
         </div>
 
-        {state.practice ? <PracticePanel state={state} roomCode={roomCode} send={send}/> : state.phase === "qualification" ? <QualificationPanel state={state} roomCode={roomCode} send={send}/> : state.finalState ? (
+        {state.guttaBonus?.active ? <section className="card"><h2>Gutta-bonus · {Math.min(state.guttaBonus.currentIndex+1,state.guttaBonus.total)} / {state.guttaBonus.total}</h2><p>{state.guttaBonusQuestion ? "Rop ut svarene. Ingen buzzere, tidtaking eller poeng – bare for moro skyld." : "Alle de ubrukte Gutta-spørsmålene er gjennomgått. Bruk knappene over for å vise vinneren eller statistikken igjen."}</p></section> : state.practice ? <PracticePanel state={state} roomCode={roomCode} send={send}/> : state.phase === "qualification" ? <QualificationPanel state={state} roomCode={roomCode} send={send}/> : state.finalState ? (
           <FinalPanel state={state} roomCode={roomCode} send={send} />
-        ) : state.phase === "playoff" ? <section className="card"><PlayoffSummary state={state}/>{state.activeQuestion&&<div className="question-box"><h3>{state.activeQuestion.prompt}</h3><p><b>Fasit:</b> {state.activeQuestion.answer}</p><p>{state.activeQuestion.hostNote}</p><small>Alle spørsmål teller ett riktig svar, uansett kategori og nivå. Feil gir null.</small></div>}<details><summary>Hopp over kvalifiseringsspørsmål</summary><p>Et ubesvart spørsmål teller med i settet. Bruk «Bytt aktivt spørsmål» hvis spørsmålet ikke kan brukes.</p><button className="btn ghost" disabled={state.paused} onClick={()=>rc("host:skip_question")}>Hopp over · ingen riktige</button></details></section> : (
+        ) : state.phase === "playoff" ? <section className="card"><PlayoffSummary state={state}/><p>Alle spørsmål teller ett riktig svar. Feil gir null.</p></section> : (
           <>
-            <div className="question-box">
-              {state.activeQuestion ? (
-                <>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-                    <span className="chip" style={{ background: "var(--violet)" }}>
-                      {state.activeQuestion.category}
-                    </span>
-                    <span className="chip" style={{ background: "var(--yellow)", color: "var(--ink)" }}>
-                      {isGutta(state.activeQuestion.category) ? "Fast verdi" : activeNode?.tier} · {questionPoints(state.activeQuestion)} poeng
-                    </span>
-                  </div>
-                  <p style={{ fontSize: "1.3rem", fontWeight: 600, marginBottom: 16 }}>{state.activeQuestion.prompt}</p>
-                  <div style={{ fontSize: "0.95rem", opacity: 0.9 }}>
-                    <b>Svar:</b> {state.activeQuestion.answer}
-                  </div>
-                  {state.activeQuestion.acceptedAlternatives?.length > 0 && (
-                    <div style={{ fontSize: "0.85rem", opacity: 0.7, marginTop: 4 }}>
-                      Godta også: {state.activeQuestion.acceptedAlternatives.join(", ")}
-                    </div>
-                  )}
-                  {state.activeQuestion.hostNote && (
-                    <div style={{ fontSize: "0.85rem", opacity: 0.7, marginTop: 4 }}>Vertens notat: {state.activeQuestion.hostNote}</div>
-                  )}
-                </>
-              ) : (
-                <p style={{ opacity: 0.6 }}>
-                  {state.phase === "lobby"
-                    ? "Venter på lag. Start spillet når alle er klare."
-                    : state.phase === "route_choice"
-                    ? "Venter på at laget skal velge neste rute…"
-                    : "Ingen aktive spørsmål."}
-                </p>
-              )}
-            </div>
-
-            {state.phase === "dead_question" && <p className="error-banner">Ingen lag kan svare. Vis fasit eller hopp over spørsmålet.</p>}
-            <details className="card"><summary>Flere kontroller · hopp over / avslutt hovedrunde</summary><div className="control-row">
-              {["map","route_choice"].includes(state.phase) && state.teams.length >= 2 && <button className="btn ghost" disabled={state.paused || !connected} onClick={()=>rc("host:finish_route")}>Avslutt hovedrunden · start kvalifisering</button>}
-              {state.canRevealQuestion && <button className="btn teal" onClick={() => rc(state.canDismissQuestionCard ? "host:dismiss_question_card" : "host:reveal_question")}>
-                {state.canDismissQuestionCard ? "Vis kart" : "Vis fasit"}
-              </button>}
-              {state.phase === "map" && (
-                <button className="btn teal" onClick={() => rc("host:start_reading")}>
-                  Les opp spørsmålet
-                </button>
-              )}
-              {state.phase === "lobby" && (
-                <button className="btn teal" onClick={() => rc("host:start_reading")}>
-                  Vis første spørsmål
-                </button>
-              )}
-              {(state.phase === "reading" || state.phase === "map") && (
-                <button className="btn pink" onClick={() => rc("host:open_buzzers")}>
-                  Åpne buzzere
-                </button>
-              )}
-              {state.phase === "buzzing" && ["friend_group", "private_choice", "closest"].includes(state.activeQuestion?.mode) && <button className="btn teal" onClick={() => rc("host:reveal_friend_answers")}>Avslør svar ({Object.keys(state.friendAnswers).length}/{state.teams.filter((t: any) => !t.qualifiedForFinal).length})</button>}
-              <button className="btn ghost" onClick={() => rc("host:skip_question")}>
-                Hopp over spørsmål
-              </button>
-            </div></details>
-
             {state.phase === "adjudicating" && (
               <div className="card">
                 <h3 style={{ marginBottom: 10, fontSize: "1rem" }}>Buzzerrekkefølge</h3>
@@ -259,14 +198,11 @@ function QualificationPanel({state,roomCode,send}: any) {
 
 function FinalPanel({ state, roomCode, send }: any) {
   const final=state.finalState;
-  const rc=(type:string,extra:object={})=>send({type,roomCode,...extra});
   const teamName=(id:string)=>state.teams.find((t:any)=>t.id===id)?.name??"Ukjent lag";
   if(state.phase==="ended") return <section className="card"><h2>🏆 {final.winnerIds.length>1?"Delt seier":"Vinner"}: {final.winnerIds.map(teamName).join(" og ")}</h2>{final.finalists.map((id:string)=><p key={id}>{teamName(id)}: <b>{final.scores[id]} finale-poeng</b></p>)}{final.resultNote&&<p>{final.resultNote}</p>}</section>;
   return <section className="card"><h2>🏆 {final.suddenDeath?"Omspill":"Finale"}</h2><p>{final.finalists.map(teamName).join(" mot ")} · Spørsmål {final.currentIndex+1} av {final.questionIds.length}</p><p>Fem spørsmål fra T1/T2 trekkes automatisk; omspill bruker også bare T1/T2. Separate finale-poeng. Riktig buzzer-svar gir spørsmålets verdi; feil trekker samme verdi. Privat flervalg gir poeng til alle riktige; nærmest gir poeng til alle like nærmeste. Ingen minus i disse formatene. Ved uavgjort trekkes nye omspillsspørsmål så lenge banken har flere.</p>
     <div className="control-row">{final.finalists.map((id:string)=><strong key={id}>{teamName(id)}: {final.scores[id]}</strong>)}</div>
-    {state.activeQuestion&&<div className="question-box"><p>{state.activeQuestion.category} · {questionPoints(state.activeQuestion)} poeng</p><h3>{state.activeQuestion.prompt}</h3><p><b>Fasit:</b> {state.activeQuestion.answer}</p><p>{state.activeQuestion.hostNote}</p></div>}
-    <details><summary>Flere finalekontroller · hopp over</summary><div className="control-row">{final.roundPhase==="ready"&&<button className="btn teal" disabled={state.paused} onClick={()=>rc("host:start_reading")}>Les finalespørsmålet</button>}{final.roundPhase==="reading"&&<button className="btn pink" disabled={state.paused} onClick={()=>rc("host:open_buzzers")}>Åpne svar</button>}{final.roundPhase==="buzzing"&&["private_choice","friend_group","closest"].includes(state.activeQuestion?.mode)&&<button className="btn teal" disabled={state.paused} onClick={()=>rc("host:reveal_friend_answers")}>Avslør private svar ({Object.keys(state.friendAnswers).length}/{final.finalists.length})</button>}{final.roundPhase==="adjudicating"&&state.currentResponderId&&<><p>{teamName(state.currentResponderId)} svarer</p><button className="btn teal" disabled={state.paused} onClick={()=>rc("host:mark_correct",{teamId:state.currentResponderId})}>Riktig</button><button className="btn coral" disabled={state.paused} onClick={()=>rc("host:mark_wrong",{teamId:state.currentResponderId})}>Feil</button></>}
-    {final.roundPhase!=="resolved"&&<button className="btn ghost" disabled={state.paused} onClick={()=>rc("host:skip_question")}>Hopp over finalespørsmålet</button>}{state.canRevealQuestion&&<button className="btn ghost" onClick={()=>rc(state.canDismissQuestionCard ? "host:dismiss_question_card" : "host:reveal_question")}>{state.canDismissQuestionCard ? "Vis kart" : "Vis fasit"}</button>}{final.roundPhase==="resolved"&&<button className="btn teal" disabled={state.paused} onClick={()=>rc("host:advance_final")}>{final.currentIndex+1>=final.questionIds.length?"Avgjør finalen / trekk omspill":"Neste finalespørsmål"}</button>}</div></details>
+
   </section>;
 }
 
@@ -279,8 +215,6 @@ function EliminationSelection({state,send,roomCode}:any) {
 function PracticePanel({state,roomCode,send}:any) {
   const round=state.finalState;
   return <section className="card"><h2>{state.phase==="ended"?"Kategoritesten er ferdig":"Kategoritest"}</h2><p>{state.phase==="ended"?round.questionIds.length:round.currentIndex+1} av {round.questionIds.length} spørsmål · Bare testpoeng og teststatistikk.</p>
-    {state.activeQuestion&&<><h3>{state.activeQuestion.category} · {state.activeQuestion.prompt}</h3><p><b>Fasit:</b> {state.activeQuestion.answer}</p><p>{state.activeQuestion.hostNote}</p></>}
-    {state.phase!=="ended"&&round.roundPhase!=="resolved"&&<button className="btn ghost" disabled={state.paused} onClick={()=>send({type:"host:skip_question",roomCode})}>Hopp over testspørsmålet</button>}
     {state.phase==="ended"&&<a className="btn teal" href="/host?practice=1" onClick={()=>sessionStorage.removeItem("trivia-practice-host-session")}>Ny kategoritest</a>}
   </section>;
 }

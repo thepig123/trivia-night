@@ -36,6 +36,52 @@ export class GameEngine {
   private questionHistory: QuestionRecord[] = [];
   private buzzElapsedMs = 0;
   private buzzWindowStartedAt: number | null = null;
+  endScreen: "winner" | "statistics" = "winner";
+
+  private guttaBonus: {questionIds:string[]; currentIndex:number; revealed:boolean; active:boolean} | null = null;
+
+  startGuttaBonus() {
+    if(this.phase !== "ended" || this.practice) throw new Error("Gutta-bonusen kan startes etter spillkvelden.");
+    if(!this.guttaBonus) {
+      const questionIds=this.questionPool.filter(q=>isGutta(q.category) && q.status === "unused").map(q=>q.id);
+      if(!questionIds.length) throw new Error("Ingen ubrukte Gutta-spørsmål igjen.");
+      this.guttaBonus={questionIds,currentIndex:0,revealed:false,active:true};
+    } else {
+      if(this.guttaBonus.currentIndex >= this.guttaBonus.questionIds.length) throw new Error("Alle Gutta-bonusspørsmål er gjennomgått.");
+      this.guttaBonus.active=true;
+    }
+  }
+
+  revealGuttaBonus() {
+    if(this.phase !== "ended" || this.paused || !this.guttaBonus?.active) return;
+    this.guttaBonus.revealed=true;
+  }
+
+  nextGuttaBonus() {
+    const bonus=this.guttaBonus;
+    if(this.phase !== "ended" || this.paused || !bonus?.active || !bonus.revealed || bonus.currentIndex >= bonus.questionIds.length) return;
+    bonus.currentIndex++;
+    bonus.revealed=false;
+  }
+
+  private guttaBonusQuestion(): Question | null {
+    if(this.phase !== "ended" || !this.guttaBonus?.active) return null;
+    return this.questionPool.find(q=>q.id===this.guttaBonus!.questionIds[this.guttaBonus!.currentIndex]) ?? null;
+  }
+
+  private guttaBonusView(): PublicGameState["guttaBonus"] {
+    if(this.phase !== "ended" || !this.guttaBonus) return null;
+    const bonus=this.guttaBonus, q=this.guttaBonusQuestion();
+    return {active:bonus.active,currentIndex:bonus.currentIndex,total:bonus.questionIds.length,revealed:bonus.revealed,
+      question:q ? {id:q.id,category:q.category,tier:q.tier,prompt:q.prompt,choices:q.choices,media:bonus.revealed ? q.revealMedia ?? q.media : q.media,...(bonus.revealed ? {answer:q.answer} : {})} : null};
+  }
+
+  setEndScreen(screen: "winner" | "statistics") {
+    if(this.phase !== "ended") throw new Error("Statistikkskjermen er tilgjengelig etter spillet.");
+    this.endScreen = screen;
+    if(this.guttaBonus)this.guttaBonus.active=false;
+  }
+
   phase: GamePhase = "lobby";
   paused = false;
   targetScore = TARGET_SCORE;
@@ -943,6 +989,8 @@ export class GameEngine {
       eventMode: this.eventMode,
       feedback: this.feedback,
       lobby: this.lobby,
+      endScreen: this.phase === "ended" ? this.endScreen : "winner",
+      guttaBonus: this.guttaBonusView(),
       gameId: this.gameId,
       phase: this.phase,
       paused: this.paused,
@@ -960,6 +1008,8 @@ export class GameEngine {
       playoffState: this.playoffState,
       qualificationPurpose: this.qualificationPurpose,
       statistics: summarizeStats(this.questionHistory,this.teams),
+      unusedGuttaCount: this.questionPool.filter(q=>isGutta(q.category) && q.status === "unused").length,
+      guttaBonusQuestion: this.guttaBonusQuestion(),
       eventLog: this.eventLog,
       questionPoolRemaining: this.practice ? Math.max(0,this.finalState!.questionIds.length-this.finalState!.currentIndex-(this.finalState!.roundPhase==="resolved"?1:0)) : this.routePool().filter((q) => q.status === "unused").length,
       questionPoolTotal: this.questionPool.length,
@@ -986,6 +1036,8 @@ export class GameEngine {
       eventMode: this.eventMode,
       feedback: this.feedback,
       lobby: this.lobby,
+      endScreen: this.phase === "ended" ? this.endScreen : "winner",
+      guttaBonus: this.guttaBonusView(),
       phase: this.phase,
       paused: this.paused,
       questionClock: this.clockSnapshot(),

@@ -371,6 +371,22 @@ wss.on("connection", (ws, request) => {
           const room = requireHost(ws, info, msg.roomCode); if (!room) return;
           room.selectFinalists(msg.teamIds); broadcast(msg.roomCode); break;
         }
+        case "host:start_gutta_bonus": {
+          const room=requireHost(ws,info,msg.roomCode);if(!room)return;
+          room.startGuttaBonus();broadcast(msg.roomCode);break;
+        }
+        case "host:reveal_gutta_bonus": {
+          const room=requireHost(ws,info,msg.roomCode);if(!room)return;
+          room.revealGuttaBonus();broadcast(msg.roomCode);break;
+        }
+        case "host:next_gutta_bonus": {
+          const room=requireHost(ws,info,msg.roomCode);if(!room)return;
+          room.nextGuttaBonus();broadcast(msg.roomCode);break;
+        }
+        case "host:set_end_screen": {
+          const room=requireHost(ws,info,msg.roomCode);if(!room)return;
+          room.setEndScreen(msg.screen);broadcast(msg.roomCode);break;
+        }
         case "host:configure_lobby": {
           const room=requireHost(ws,info,msg.roomCode);if(!room)return;
           if(!room.configureLobby(msg.title,msg.joinUrl,msg.musicUrl))return sendError(ws,"Bruk en gyldig HTTP(S)-adresse for deltakere og HTTP(S) eller /media/ for musikk. Lobbyen kan bare endres før start.");

@@ -57,3 +57,26 @@ test("TV countdown contracts around its centre and warns only in the last five s
   assert.equal(render({clock:{...clock,kind:"answer"}}),"");
   assert.match(render({paused:true,clock:{...clock,deadline:null}}),/scaleX\(0.5\)/);
 });
+
+import HostQuestion from "./src/components/HostQuestion.js";
+import StatisticsScreen from "./src/components/StatisticsScreen.js";
+test("end-screen selection broadcasts and survives recovery without exposing live statistics",()=>{
+  const game=new GameEngine("ABCDE");game.addTeam("Team One");
+  assert.throws(()=>game.setEndScreen("statistics"));
+  assert.equal(game.toPublicState().statistics,null);
+  game.phase="ended";
+  game.setEndScreen("statistics");
+  assert.equal(game.toHostState().endScreen,"statistics");assert.equal(game.toPublicState().endScreen,"statistics");
+  const recovered=GameEngine.restore(game.exportState());assert.equal(recovered.toPublicState().endScreen,"statistics");
+  const html=renderToStaticMarkup(<StatisticsScreen statistics={game.toPublicState().statistics!} teams={game.teams}/>);
+  assert.match(html,/Kvelden i tall/);assert.match(html,/Team One/);assert.match(html,/Snitt buzz/);assert.doesNotMatch(html,/NaN|Infinity|0,00 s/);
+  game.setEndScreen("winner");assert.equal(game.toPublicState().endScreen,"winner");
+});
+test("host question remains readable with alternatives, choices and private notes",()=>{
+  const game=new GameEngine("ABCDE");
+  game.activeQuestion={id:"Q",category:"Gutta",tier:"T1",prompt:"Host prompt",answer:"Host answer",acceptedAlternatives:["Also accepted"],hostNote:"Private note",choices:["A","B"],status:"used"};
+  const html=renderToStaticMarkup(<HostQuestion state={game.toHostState()}/>);
+  for(const text of ["Host prompt","Host answer","Also accepted","Private note","500 poeng"])assert.ok(html.includes(text));
+  assert.doesNotMatch(html,/<details/);
+  assert.doesNotMatch(JSON.stringify(game.toPublicState()),/Host answer|Also accepted|Private note/);
+});

@@ -60,3 +60,61 @@ test("bundled audio files import as ready questions and practice never exposes t
   const visible=game.toPublicState().activeQuestionPublic!;
   assert.equal(visible.media!.type,"audio");assert.equal("answer" in visible,false);
 });
+
+function bonusGame() {
+  const question=(id:string,category:string,status:"used"|"unused"="unused")=>({id,category,status,tier:"T3" as const,prompt:`Prompt ${id}`,answer:`Secret ${id}`,hostNote:`Note ${id}`,acceptedAlternatives:[`Alternative ${id}`]});
+  const game=new GameEngine("BONUS",[question("unused-one","Gutta"),question("unused-two"," gutta "),question("played","Gutta","used"),question("other","Music")]);
+  game.addTeam("Alpha");game.addTeam("Beta");
+  game.phase="ended";
+  return game;
+}
+
+test("post-game Gutta bonus uses every unused Gutta question without changing scores, results or statistics",()=>{
+  const game=bonusGame();
+  const before={teams:structuredClone(game.teams),final:structuredClone(game.finalState),statistics:game.toHostState().statistics,pool:structuredClone(game.questionPool)};
+  game.startGuttaBonus();
+  assert.equal(game.toHostState().guttaBonus!.total,2);
+  const seen:string[]=[];
+  for(let index=0;index<2;index++) {
+    const host=game.toHostState(),publicState=game.toPublicState();
+    assert.equal(host.guttaBonus!.currentIndex,index);assert.ok(host.guttaBonusQuestion!.answer);
+    assert.equal(publicState.guttaBonus!.revealed,false);
+    assert.doesNotMatch(JSON.stringify(publicState),/Secret|Note |Alternative/);
+    seen.push(host.guttaBonusQuestion!.id);
+    game.nextGuttaBonus();assert.equal(game.toHostState().guttaBonus!.currentIndex,index);
+    game.revealGuttaBonus();assert.equal(game.toPublicState().guttaBonus!.question!.answer,`Secret ${seen[index]}`);
+    game.nextGuttaBonus();
+  }
+  assert.deepEqual(new Set(seen),new Set(["unused-one","unused-two"]));
+  assert.equal(game.toPublicState().guttaBonus!.question,null);
+  assert.equal(game.toPublicState().guttaBonus!.currentIndex,2);
+  assert.throws(()=>game.startGuttaBonus());
+  assert.deepEqual({teams:game.teams,final:game.finalState,statistics:game.toHostState().statistics,pool:game.questionPool},before);
+  game.setEndScreen("statistics");assert.equal(game.toPublicState().guttaBonus!.active,false);
+  assert.equal(game.toPublicState().endScreen,"statistics");
+});
+
+test("bonus can be closed, resumed and recovered at the same question without leaking an answer",()=>{
+  const game=bonusGame();game.startGuttaBonus();game.revealGuttaBonus();game.nextGuttaBonus();
+  game.setEndScreen("winner");
+  assert.equal(game.toPublicState().guttaBonus!.question,null);
+  game.revealGuttaBonus();game.nextGuttaBonus();
+  game.startGuttaBonus();
+  assert.equal(game.toPublicState().guttaBonus!.currentIndex,1);
+  const recovered=GameEngine.restore(game.exportState());
+  assert.deepEqual(recovered.toPublicState().guttaBonus,game.toPublicState().guttaBonus);
+  assert.doesNotMatch(JSON.stringify(recovered.toPublicState()),/Secret|Note |Alternative/);
+  recovered.pause();recovered.revealGuttaBonus();assert.equal(recovered.toPublicState().guttaBonus!.revealed,false);
+});
+
+test("bonus requires an ended main game, has an honest empty state and validates host-only actions",()=>{
+  const game=bonusGame();game.phase="map";assert.throws(()=>game.startGuttaBonus());
+  game.phase="ended";game.practice={perCategory:1,categories:[]};assert.throws(()=>game.startGuttaBonus());
+  game.practice=undefined;
+  for(const q of game.questionPool)q.status="used";
+  assert.equal(game.toHostState().unusedGuttaCount,0);assert.throws(()=>game.startGuttaBonus());
+  for(const type of ["host:start_gutta_bonus","host:reveal_gutta_bonus","host:next_gutta_bonus"]) {
+    assert.equal(validateMessage({type,roomCode:"BONUS"}).type,type);
+    assert.throws(()=>validateMessage({type,roomCode:"BONUS",answer:"injected"}));
+  }
+});

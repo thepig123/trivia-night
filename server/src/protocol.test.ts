@@ -23,3 +23,8 @@ test("starting-score messages accept signed whole points and reject invalid valu
   assert.deepEqual(validateMessage({type:"host:set_starting_score",roomCode:"ABCDE",teamId:"TEAM",score:-1000}),{type:"host:set_starting_score",roomCode:"ABCDE",teamId:"TEAM",score:-1000});
   for(const score of ["-1000",NaN,Infinity,0.5,-100001,100001,null])assert.throws(()=>validateMessage({type:"host:set_starting_score",roomCode:"ABCDE",teamId:"TEAM",score}));
 });
+
+test("end-screen messages only accept the two supported TV pages",()=>{
+  for(const screen of ["winner","statistics"]) assert.equal(validateMessage({type:"host:set_end_screen",roomCode:"ABCDE",screen}).type,"host:set_end_screen");
+  for(const screen of ["question","",null,true]) assert.throws(()=>validateMessage({type:"host:set_end_screen",roomCode:"ABCDE",screen}));
+});

@@ -160,6 +160,14 @@ export interface GameStats {
   hardestCategory:CategoryStats|null; easiestCategory:CategoryStats|null;
 }
 
+export interface GuttaBonusView {
+  active: boolean;
+  currentIndex: number;
+  total: number;
+  revealed: boolean;
+  question: {id:string; category:string; tier:Tier; prompt:string; choices?:string[]; media?:Question["media"]; answer?:string} | null;
+}
+
 export interface GameFeedback { id:string; kind:"correct"|"wrong"|"qualified"|"final"|"winner"; teamIds:string[]; points?:number; label:string; createdAt:number }
 
 export interface EventLogEntry {
@@ -176,6 +184,8 @@ export interface HostGameState {
   eventMode: boolean;
   feedback: GameFeedback | null;
   lobby: LobbySettings;
+  endScreen: "winner" | "statistics";
+  guttaBonus: GuttaBonusView | null;
   gameId: string;
   phase: GamePhase;
   paused: boolean;
@@ -193,6 +203,8 @@ export interface HostGameState {
   playoffState: PlayoffState | null;
   qualificationPurpose: "first" | "second" | "elimination";
   statistics: GameStats;
+  unusedGuttaCount: number;
+  guttaBonusQuestion: Question | null;
   eventLog: EventLogEntry[];
   questionPoolRemaining: number;
   questionPoolTotal: number;
@@ -217,6 +229,8 @@ export interface PublicGameState {
   eventMode: boolean;
   feedback: GameFeedback | null;
   lobby: LobbySettings;
+  endScreen: "winner" | "statistics";
+  guttaBonus: GuttaBonusView | null;
   phase: GamePhase;
   paused: boolean;
   questionClock: QuestionClock;
@@ -283,6 +297,10 @@ export type ClientMessage =
   | { type: "host:finish_route"; roomCode: string }
   | { type: "host:select_duelists"; roomCode: string; teamIds: string[] }
   | { type: "host:select_finalists"; roomCode: string; teamIds: string[] }
+  | { type: "host:start_gutta_bonus"; roomCode: string }
+  | { type: "host:reveal_gutta_bonus"; roomCode: string }
+  | { type: "host:next_gutta_bonus"; roomCode: string }
+  | { type: "host:set_end_screen"; roomCode: string; screen: "winner" | "statistics" }
   | { type: "host:configure_lobby"; roomCode:string; title:string; joinUrl:string; musicUrl:string }
   | { type: "host:advance_playoff"; roomCode: string }
   | { type: "host:select_first_qualifier"; roomCode: string; teamId: string }

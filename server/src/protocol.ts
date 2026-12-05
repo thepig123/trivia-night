@@ -1,6 +1,8 @@
 import type { ClientMessage } from "./types.js";
 
 const fields: Record<string,string[]> = {
+  "host:start_gutta_bonus":[], "host:reveal_gutta_bonus":[], "host:next_gutta_bonus":[],
+  "host:set_end_screen":["screen"],
   "host:configure_lobby":["title","joinUrl","musicUrl"],
   "host:advance_playoff":[], "host:select_first_qualifier":["teamId"],
   "host:advance_image":[],
@@ -31,6 +33,7 @@ export function validateMessage(value: unknown): ClientMessage {
       case "roomCode":valid=typeof item==="string"&&/^[A-Z0-9]{5}$/.test(item);break;
       case "teamId":case "nodeId":valid=id(item);break;
       case "teamIds":valid=Array.isArray(item)&&item.length===2&&item.every(id)&&new Set(item).size===2;break;
+      case "screen":valid=item==="winner"||item==="statistics";break;
       case "title":valid=text(item,80);break;
       case "joinUrl":case "musicUrl":valid=typeof item==="string"&&item.length<=2000;break;
       case "teamName":case "name":valid=text(item,24);break;
