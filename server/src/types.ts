@@ -63,6 +63,7 @@ export interface MapNode {
 }
 
 export interface RouteMap {
+  stepsWithoutGuttaOffer?: number; // persisted offer history; counts reachable choices, not picks
   steps: number; // highest row currently generated; grows during play
   nodes: MapNode[]; // flattened, includes START at step 0
   selectedPath: string[]; // node ids, START first

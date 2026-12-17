@@ -722,3 +722,98 @@ test("private questions with no correct answers wait for the host route choice",
   const nodeId=game.toHostState().legalNextNodeIds[0];assert.ok(nodeId);
   game.chooseRouteByHost(nodeId);assert.equal(game.phase,"map");assert.equal(game.activeNodeId,nodeId);
 });
+
+import {chooseRoute as chooseMapRoute, legalNextNodeIds as mapLegalNextNodeIds} from "./map.js";
+function guttaOfferPool(): Question[] {
+  return [{id:"UNPICKED-GUTTA",category:"Gutta",tier:"T3",prompt:"Gutta?",answer:"A",acceptedAlternatives:[],status:"unused"},
+    ...(["T1","T2","T3","T4","T5"] as const).flatMap(tier=>Array.from({length:12},(_,i)=>({id:`${tier}-${i}`,category:"General",tier,prompt:"Q",answer:"A",acceptedAlternatives:[],status:"unused" as const})))];
+}
+test("Gutta is reachable at least once per five route steps even when never picked",()=>{
+  const original=Math.random;Math.random=()=>0.999;
+  try {
+    const pool=guttaOfferPool(),before=JSON.stringify(pool);
+    let map=generateRouteMap(pool),misses=0,offers=0;
+    for(let step=1;step<=30;step++) {
+      const legal=new Set(mapLegalNextNodeIds(map));
+      const choices=map.nodes.filter(node=>legal.has(node.id));
+      assert.ok(choices.length);
+      const gutta=choices.find(node=>node.category==="Gutta");
+      misses=gutta?0:misses+1;if(gutta)offers++;
+      assert.ok(misses<5,`Gutta absent for ${misses} steps at step ${step}`);
+      assert.ok(map.nodes.every(node=>node.questionId===null));
+      const chosen=choices.find(node=>node.category!=="Gutta")??choices[0];
+      map=chooseMapRoute(map,chosen.id,pool);
+      // Repeated refreshes during one question do not advance offer history.
+      const count=map.stepsWithoutGuttaOffer;
+      map=refreshRouteOptions(refreshRouteOptions(map,pool),pool);
+      assert.equal(map.stepsWithoutGuttaOffer,count);
+    }
+    assert.ok(offers>=6);assert.equal(JSON.stringify(pool),before);
+  } finally {Math.random=original;}
+});
+test("Gutta guarantee uses accessible paths and works for committed single-choice steps",()=>{
+  const original=Math.random;Math.random=()=>0.999;
+  try {
+    const pool=guttaOfferPool();let map=generateRouteMap(pool);
+    map=chooseMapRoute(map,mapLegalNextNodeIds(map)[0],pool);
+    map=chooseMapRoute(map,mapLegalNextNodeIds(map)[0],pool);
+    assert.equal(mapLegalNextNodeIds(map).length,1);
+    const legal=mapLegalNextNodeIds(map)[0];
+    map={...map,stepsWithoutGuttaOffer:4,nodes:map.nodes.map(node=>({...node,category:node.id===legal?"General":node.tier?"Gutta":null}))};
+    const before=JSON.stringify(map);const refreshed=refreshRouteOptions(map,pool);
+    assert.equal(refreshed.nodes.find(node=>node.id===legal)!.category,"Gutta");
+    assert.equal(JSON.stringify(map),before);
+  } finally {Math.random=original;}
+});
+test("no Gutta guarantee uses exhausted or after-game-only questions",()=>{
+  const pool=guttaOfferPool();pool[0].status="used";
+  pool.push({...pool[0],id:"BONUS-GUTTA",status:"unused",afterGameOnly:true});
+  const map={...generateRouteMap(pool),stepsWithoutGuttaOffer:20};
+  const refreshed=refreshRouteOptions(map,pool);
+  const legal=new Set(mapLegalNextNodeIds(refreshed));
+  assert.ok(refreshed.nodes.filter(node=>legal.has(node.id)).every(node=>node.category!=="Gutta"));
+});
+test("Gutta offer history survives undo and recovery and is inferred for older saves",()=>{
+  const original=Math.random;Math.random=()=>0.999;
+  try {
+    const pool=guttaOfferPool();let map=generateRouteMap(pool);
+    for(let i=0;i<4;i++)map=chooseMapRoute(map,mapLegalNextNodeIds(map)[0],pool);
+    const legacy=structuredClone(map);delete legacy.stepsWithoutGuttaOffer;
+    legacy.nodes=legacy.nodes.map(node=>({...node,category:node.tier?"General":null}));
+    const restored=refreshRouteOptions(legacy,pool);
+    const legal=new Set(mapLegalNextNodeIds(restored));
+    assert.ok(restored.nodes.some(node=>legal.has(node.id)&&node.category==="Gutta"));
+    const game=new BaseGameEngine("GAP1",pool);game.map=map;
+    game.reservedFinalQuestionIds=[];game.reservedPlayoffQuestionIds=[];game.reservedDuelQuestionIds=[];
+    game.phase="route_choice";
+    const before=structuredClone(game.map);game.chooseRouteByHost(mapLegalNextNodeIds(game.map)[0]);game.undo();
+    assert.deepEqual(game.map,before);
+    const recovered=BaseGameEngine.restore(game.exportState());assert.deepEqual(recovered.map,before);
+  } finally {Math.random=original;}
+});
+
+test("rejecting a Gutta path leaves its question unused and drawable on a later offer",()=>{
+  const original=Math.random;Math.random=()=>0.999;
+  try {
+    const pool=guttaOfferPool(),game=new BaseGameEngine("REUSE",pool);
+    game.reservedFinalQuestionIds=[];game.reservedPlayoffQuestionIds=[];game.reservedDuelQuestionIds=[];
+    game.map=generateRouteMap(game.questionPool);game.activateCurrentNode();
+    let rejected=false,drawn=false;
+    for(let i=0;i<12 && !drawn;i++) {
+      game.skipQuestion();
+      const legal=new Set(game.toHostState().legalNextNodeIds);
+      const choices=game.map.nodes.filter(node=>legal.has(node.id));
+      const gutta=choices.find(node=>node.category==="Gutta");
+      const other=choices.find(node=>node.category!=="Gutta");
+      if(gutta && !rejected && other) {
+        assert.equal(gutta.questionId,null);game.chooseRouteByHost(other.id);rejected=true;
+        assert.equal(game.questionPool.find(q=>q.id==="UNPICKED-GUTTA")!.status,"unused");
+      } else if(gutta && rejected) {
+        game.chooseRouteByHost(gutta.id);drawn=true;
+        assert.equal(game.activeQuestion!.id,"UNPICKED-GUTTA");
+        assert.equal(game.questionPool.find(q=>q.id==="UNPICKED-GUTTA")!.status,"used");
+      } else {game.chooseRouteByHost((other??choices[0]).id);}
+    }
+    assert.equal(rejected,true);assert.equal(drawn,true);
+  } finally {Math.random=original;}
+});

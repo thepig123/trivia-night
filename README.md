@@ -654,3 +654,18 @@ ordinary Gutta questions. The bonus awards no points and leaves the night's
 results and statistics unchanged. The `afterGameOnly` boolean is preserved in
 JSON/CSV exports and event recovery. Changes to the bank apply to new rooms;
 already created rooms retain their snapshots.
+
+### Guaranteed Gutta route offers
+
+Gutta keeps its 1.5× random category weight. In addition, at least one reachable
+Gutta path is offered within every five main-route steps while unused,
+main-round-eligible Gutta questions remain. The opening encounter counts as a
+step. The interval resets when Gutta was offered, even if the host selects a
+different category. Inaccessible nodes in future rows do not count as offers.
+The counter survives event recovery and undo. A forced offer changes only one
+reachable category preview; it preserves the map's branches and difficulty tiers.
+
+Route previews never reserve or consume questions. A specific question is drawn
+and marked used only when its chosen node is activated. Questions behind unpicked
+categories therefore remain eligible for later draws. Questions reserved for other
+rounds or marked **Kun etterspill** remain outside the main-round pool.
