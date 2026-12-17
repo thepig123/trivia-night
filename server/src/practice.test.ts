@@ -118,3 +118,25 @@ test("bonus requires an ended main game, has an honest empty state and validates
     assert.throws(()=>validateMessage({type,roomCode:"BONUS",answer:"injected"}));
   }
 });
+
+test("after-game questions are isolated before reservations and join unused Gutta only after the game",()=>{
+  const main=Array.from({length:30},(_,i)=>({id:`MAIN-${i}`,category:i===0?"Gutta":"General",tier:"T2" as const,prompt:`Question ${i}`,answer:"A",acceptedAlternatives:[],status:"unused" as const}));
+  const bonus={...main[1],id:"BONUS-ONLY",category:"Personal",prompt:"Private bonus question",answer:"Private bonus answer",afterGameOnly:true};
+  const game=new GameEngine("EXTRA",[...main,bonus],[bonus.id],[bonus.id]);
+  assert.ok(!game.questionPool.some(q=>q.id===bonus.id));assert.ok(!game.reservedFinalQuestionIds.includes(bonus.id));assert.ok(!game.reservedPlayoffQuestionIds.includes(bonus.id));assert.ok(!game.reservedDuelQuestionIds.includes(bonus.id));
+  assert.ok(game.map.nodes.every(n=>n.category!==bonus.category));
+  assert.equal(game.toHostState().questionPoolTotal,30);
+  assert.doesNotMatch(JSON.stringify(game.toPublicState()),/Private bonus/);
+  const restored=GameEngine.restore(game.exportState());
+  restored.phase="ended";
+  const before=structuredClone(restored.toHostState().statistics);
+  restored.startGuttaBonus();assert.equal(restored.toPublicState().guttaBonus!.total,2);
+  assert.equal(restored.toPublicState().guttaBonus!.question!.prompt,bonus.prompt);
+  assert.equal(restored.toPublicState().guttaBonus!.question!.answer,undefined);
+  const activeRestored=GameEngine.restore(restored.exportState());activeRestored.revealGuttaBonus();
+  assert.equal(activeRestored.toPublicState().guttaBonus!.question!.answer,bonus.answer);
+  activeRestored.nextGuttaBonus();assert.equal(activeRestored.toHostState().guttaBonusQuestion!.id,"MAIN-0");
+  assert.deepEqual(activeRestored.toHostState().statistics,before);
+  const old=game.exportState();delete old.afterGameQuestions;
+  assert.doesNotThrow(()=>GameEngine.restore(old).toHostState());
+});

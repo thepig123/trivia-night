@@ -3,7 +3,7 @@ import { nanoid } from "nanoid";
 import { httpServer, bankStore, isEditorKey } from "./bankHttp.js";
 import { practiceQuestions } from "./practice.js";
 import { isFinalQuestion } from "./types.js";
-import { playableQuestions } from "./bank.js";
+import { playableQuestions, afterGameQuestions } from "./bank.js";
 import { localTestingAllowed } from "./localTesting.js";
 import { validateMessage } from "./protocol.js";
 import { RoomStore } from "./roomStore.js";
@@ -167,7 +167,7 @@ wss.on("connection", (ws, request) => {
           const playoffIds = msg.practiceCount ? [] : pack.playoffQuestionIds ?? [];
           if (!pool.length) return sendError(ws, "Kveldspakken har ingen klare, valgte spørsmål. Åpne spørsmålsbanken først.");
           if (pool.every(q=>finalIds.includes(q.id) || playoffIds.includes(q.id))) return sendError(ws,"Pakken trenger minst ett klart hovedspørsmål utenfor kvalifiserings- og finalepotten.");
-          const room = new GameEngine(code, pool, finalIds, playoffIds);
+          const room = new GameEngine(code, pool, finalIds, playoffIds, msg.practiceCount ? [] : afterGameQuestions(bank));
           if(msg.eventMode && room.reservedFinalQuestionIds.length<5) return sendError(ws,"Finalen trenger minst fem klare T1/T2-spørsmål utenfor kvalifiseringspotten. Egne finalevalg er valgfrie.");
           if(msg.eventMode && pool.length-room.reservedFinalQuestionIds.length<9) return sendError(ws,"En spillkveld trenger fem kvalifiseringsspørsmål, tre duellspørsmål og minst ett hovedspørsmål utenfor finalepotten. Legg til flere klare spørsmål.");
           room.eventMode = !!msg.eventMode;

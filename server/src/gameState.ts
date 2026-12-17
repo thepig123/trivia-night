@@ -38,12 +38,14 @@ export class GameEngine {
   private buzzWindowStartedAt: number | null = null;
   endScreen: "winner" | "statistics" = "winner";
 
+  private afterGameQuestions: Question[] = [];
+
   private guttaBonus: {questionIds:string[]; currentIndex:number; revealed:boolean; active:boolean} | null = null;
 
   startGuttaBonus() {
     if(this.phase !== "ended" || this.practice) throw new Error("Gutta-bonusen kan startes etter spillkvelden.");
     if(!this.guttaBonus) {
-      const questionIds=this.questionPool.filter(q=>isGutta(q.category) && q.status === "unused").map(q=>q.id);
+      const questionIds=[...this.afterGameQuestions,...this.questionPool.filter(q=>isGutta(q.category))].filter(q=>q.status === "unused").map(q=>q.id);
       if(!questionIds.length) throw new Error("Ingen ubrukte Gutta-spørsmål igjen.");
       this.guttaBonus={questionIds,currentIndex:0,revealed:false,active:true};
     } else {
@@ -66,7 +68,7 @@ export class GameEngine {
 
   private guttaBonusQuestion(): Question | null {
     if(this.phase !== "ended" || !this.guttaBonus?.active) return null;
-    return this.questionPool.find(q=>q.id===this.guttaBonus!.questionIds[this.guttaBonus!.currentIndex]) ?? null;
+    return [...this.afterGameQuestions,...this.questionPool].find(q=>q.id===this.guttaBonus!.questionIds[this.guttaBonus!.currentIndex]) ?? null;
   }
 
   private guttaBonusView(): PublicGameState["guttaBonus"] {
@@ -111,10 +113,11 @@ export class GameEngine {
   questionCardDismissed = false;
   revealedQuestion: PublicGameState["revealedQuestion"] = null;
 
-  constructor(roomCode: string, questions: Question[] = questionsData as Question[], finalQuestionIds: string[] = [], playoffQuestionIds: string[] = []) {
+  constructor(roomCode: string, questions: Question[] = questionsData as Question[], finalQuestionIds: string[] = [], playoffQuestionIds: string[] = [], afterGameQuestions: Question[] = []) {
     this.roomCode = roomCode;
     this.gameId = nanoid(10);
-    this.questionPool = JSON.parse(JSON.stringify(questions)) as Question[];
+    this.questionPool = structuredClone(questions.filter(q=>!q.afterGameOnly));
+    this.afterGameQuestions = structuredClone([...new Map([...questions.filter(q=>q.afterGameOnly),...afterGameQuestions].map(q=>[q.id,q])).values()]);
     const curatedPlayoff=this.questionPool.filter(q=>playoffQuestionIds.includes(q.id)).map(q=>q.id);
     const finalPool=this.questionPool.filter(q=>isFinalQuestion(q)&&!curatedPlayoff.includes(q.id));
     const curated = finalPool.filter(q=>finalQuestionIds.includes(q.id)).map(q=>q.id);
@@ -975,7 +978,7 @@ export class GameEngine {
       playoffState: this.playoffState,
       qualificationPurpose: this.qualificationPurpose,
       statistics: summarizeStats(this.questionHistory,this.teams),
-      unusedGuttaCount: this.questionPool.filter(q=>isGutta(q.category) && q.status === "unused").length,
+      unusedGuttaCount: [...this.afterGameQuestions,...this.questionPool.filter(q=>isGutta(q.category))].filter(q=>q.status === "unused").length,
       guttaBonusQuestion: this.guttaBonusQuestion(),
       eventLog: this.eventLog,
       questionPoolRemaining: this.practice ? Math.max(0,this.finalState!.questionIds.length-this.finalState!.currentIndex-(this.finalState!.roundPhase==="resolved"?1:0)) : this.routePool().filter((q) => q.status === "unused").length,

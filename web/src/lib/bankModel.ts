@@ -28,7 +28,7 @@ export function uniqueId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2,12)}`;
 }
 export function newQuestion(): BankQuestion {
-  return {id:`CUSTOM-${uniqueId()}`,category:"Gutta",subcategory:"",tier:"T3",prompt:"",answer:"",acceptedAlternatives:[],hostNote:"",status:"unused",format:"text",selection:"UNREVIEWED",readiness:"draft",source:"custom",sourceUrl:"",assetBrief:"",notes:"",originalFormat:"",mode:"buzzer"};
+  return {id:`CUSTOM-${uniqueId()}`,category:"Gutta",subcategory:"",tier:"T3",prompt:"",answer:"",acceptedAlternatives:[],hostNote:"",status:"unused",afterGameOnly:false,format:"text",selection:"UNREVIEWED",readiness:"draft",source:"custom",sourceUrl:"",assetBrief:"",notes:"",originalFormat:"",mode:"buzzer"};
 }
 /** Keep reserved questions inside their pack and clear reservations when removing them. */
 export function setPackMembership(pack: QuestionPack, questionIds: string[], included: boolean): QuestionPack {
@@ -61,7 +61,7 @@ export function parseCsv(text: string): string[][] {
   row.push(value); if (row.some(Boolean)) rows.push(row);
   return rows;
 }
-export const CSV_FIELDS = ["id","category","subcategory","tier","format","selection","readiness","prompt","answer","acceptedAlternatives","choices","hostNote","media","revealMedia","source","sourceUrl","assetBrief","notes","originalFormat"] as const;
+export const CSV_FIELDS = ["id","category","subcategory","tier","format","selection","readiness","afterGameOnly","prompt","answer","acceptedAlternatives","choices","hostNote","media","revealMedia","source","sourceUrl","assetBrief","notes","originalFormat"] as const;
 export function exportCsv(questions: BankQuestion[]) {
   const cell = (v: unknown) => '"' + String(v ?? "").replace(/"/g,'""') + '"';
   return "\uFEFF" + [CSV_FIELDS.join(","), ...questions.map(q => CSV_FIELDS.map(field => cell(Array.isArray(q[field]) || typeof q[field] === "object" ? JSON.stringify(q[field]) : q[field])).join(","))].join("\r\n");
@@ -85,6 +85,10 @@ export function importQuestions(text: string, json: boolean): BankQuestion[] {
       const key = legacy[header] ?? header; const value = cells[i] ?? "";
       if (!CSV_FIELDS.includes(key as any)) return;
       if (["acceptedAlternatives","choices"].includes(key)) q[key] = value.startsWith("[") ? JSON.parse(value) : value.split(";").map(x=>x.trim()).filter(Boolean);
+      else if (key === "afterGameOnly") {
+        if (!["", "true", "false"].includes(value.trim().toLowerCase())) throw new Error("afterGameOnly må være true eller false.");
+        q.afterGameOnly = value.trim().toLowerCase() === "true";
+      }
       else if (["media","revealMedia"].includes(key)) { if(value) q[key] = JSON.parse(value); }
       else q[key] = value;
     });
@@ -119,7 +123,8 @@ export function mergeQuestions(current: BankQuestion[], incoming: BankQuestion[]
 
 export function packSummary(bank: QuestionBank, pack: QuestionPack) {
   const members=bank.questions.filter(q=>pack.questionIds.includes(q.id));
-  const playable=members.filter(isPlayable);
+  const afterGame=members.filter(q=>q.afterGameOnly && isPlayable(q));
+  const playable=members.filter(q=>!q.afterGameOnly && isPlayable(q));
   const final=playable.filter(q=>(pack.finalQuestionIds??[]).includes(q.id)&&isFinalQuestion(q));
   const eligibleFinal=playable.filter(q=>isFinalQuestion(q)&&!(pack.playoffQuestionIds??[]).includes(q.id));
   const invalidFinal=playable.filter(q=>(pack.finalQuestionIds??[]).includes(q.id)&&!isFinalQuestion(q));
@@ -128,5 +133,5 @@ export function packSummary(bank: QuestionBank, pack: QuestionPack) {
   const categories=[...new Set(members.map(q=>q.category))].sort().map(category=>({category,total:members.filter(q=>q.category===category).length,ready:route.filter(q=>q.category===category).length}));
   const tiers=["T5","T4","T3","T2","T1"].map(tier=>({tier,count:route.filter(q=>q.tier===tier && q.category.trim().toLowerCase()!=="gutta" && !isMovieGuess(q.category)).length}));
   const formats=FORMATS.map(format=>({format,count:playable.filter(q=>q.format===format).length})).filter(row=>row.count);
-  return {members,playable,final,eligibleFinal,invalidFinal,playoff,route,categories,tiers,formats,blocked:members.filter(q=>!isPlayable(q)),missingAssets:members.filter(q=>q.readiness==="needs_assets" || (["image","audio","progressive_image"].includes(q.format) && !q.media?.url))};
+  return {members,afterGame,playable,final,eligibleFinal,invalidFinal,playoff,route,categories,tiers,formats,blocked:members.filter(q=>!isPlayable(q)),missingAssets:members.filter(q=>q.readiness==="needs_assets" || (["image","audio","progressive_image"].includes(q.format) && !q.media?.url))};
 }

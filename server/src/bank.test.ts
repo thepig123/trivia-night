@@ -129,3 +129,27 @@ test("visual pack has twenty reviewable questions and valid self-contained SVG a
   }
   const bad=structuredClone(bank);bad.questions[0].media!.url="/question-packs/visuell-rebus/../../other.svg";assert.throws(()=>validateBank(bad),/Medier/);
 });
+
+import {afterGameQuestions} from "./bank.js";
+import {practiceQuestions} from "./practice.js";
+test("after-game questions persist but cannot enter main games, practice or reserved round pools",()=>{
+  const dir=mkdtempSync(join(tmpdir(),"trivia-after-")),path=join(dir,"bank.json");
+  try {
+    const store=new BankStore(path), bank=sampleBank(store),main=bank.questions[0];
+    bank.questions.push({...main,id:"AFTER",category:"Gutta",afterGameOnly:true},{...main,id:"REJECT",afterGameOnly:true,selection:"REJECT"},{...main,id:"DRAFT",afterGameOnly:true,readiness:"draft"},{...main,id:"OUTSIDE",afterGameOnly:true});
+    bank.packs[0].questionIds=[main.id,"AFTER","REJECT","DRAFT"];
+    bank.packs[0].finalQuestionIds=["AFTER"];bank.packs[0].playoffQuestionIds=["DRAFT"];
+    const saved=store.save(bank),reloaded=new BankStore(path).get();
+    assert.equal(reloaded.questions.find(q=>q.id==="AFTER")!.afterGameOnly,true);
+    assert.deepEqual(saved.packs[0].finalQuestionIds,[]);assert.deepEqual(saved.packs[0].playoffQuestionIds,[]);
+    assert.deepEqual(playableQuestions(reloaded).map(q=>q.id),[main.id]);
+    assert.deepEqual(afterGameQuestions(reloaded).map(q=>q.id),["AFTER"]);
+    assert.deepEqual(practiceQuestions(reloaded,2).map(q=>q.id),[main.id]);
+    const game=new GameEngine("ROOM1",playableQuestions(reloaded),[],[],afterGameQuestions(reloaded));
+    assert.equal(game.toHostState().unusedGuttaCount,1);assert.equal(game.toHostState().questionPoolTotal,1);
+    assert.doesNotMatch(JSON.stringify(game.toPublicState()),/AFTER|DRAFT|REJECT|OUTSIDE/);
+    game.phase="ended";game.startGuttaBonus();assert.equal(game.toHostState().guttaBonusQuestion!.id,"AFTER");
+    const invalid=structuredClone(bank);(invalid.questions[1] as any).afterGameOnly="false";
+    assert.throws(()=>validateBank(invalid),/etterspillmarkør/);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});

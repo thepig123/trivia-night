@@ -49,6 +49,7 @@ export function validateBank(value: unknown): QuestionBank {
     if(isMovieGuess(q.category)){q.tier="T1";q.format="progressive_image";if(q.media?.type==="image")q.media.effect="pixelated";}
     if (!["T1","T2","T3","T4","T5"].includes(q.tier) || !FORMATS.includes(q.format) || !["PICK","MAYBE","REJECT","UNREVIEWED"].includes(q.selection) || !["draft","needs_assets","ready","archived"].includes(q.readiness)) throw new Error(`Ugyldige felt for ${q.id}.`);
     for (const list of [q.acceptedAlternatives, q.choices ?? []]) if (!Array.isArray(list) || list.some(item => typeof item !== "string")) throw new Error(`Ugyldige svaralternativer: ${q.id}`);
+    if (q.afterGameOnly !== undefined && typeof q.afterGameOnly !== "boolean") throw new Error(`Ugyldig etterspillmarkør: ${q.id}`);
     if (q.hostNote !== undefined) string(q.hostNote, "vertsnotat");
     for (const media of [q.media, q.revealMedia]) if (media) {
       if (!["image","audio","video"].includes(media.type)) throw new Error("Ugyldig medietype.");
@@ -68,12 +69,21 @@ export function validateBank(value: unknown): QuestionBank {
     pack.finalQuestionIds = [...new Set(pack.finalQuestionIds ?? [])];
     if(pack.playoffQuestionIds!==undefined && (!Array.isArray(pack.playoffQuestionIds) || pack.playoffQuestionIds.length>5 || pack.playoffQuestionIds.some(id=>!pack.questionIds.includes(id) || pack.finalQuestionIds!.includes(id)))) throw new Error("Velg maks fem kvalifiseringsspørsmål fra pakken, uten overlapp med finalepotten.");
     pack.playoffQuestionIds=[...new Set(pack.playoffQuestionIds??[])];
+    const afterGameIds=new Set(bank.questions.filter(q=>q.afterGameOnly).map(q=>q.id));
+    pack.finalQuestionIds=pack.finalQuestionIds.filter(id=>!afterGameIds.has(id));
+    pack.playoffQuestionIds=pack.playoffQuestionIds.filter(id=>!afterGameIds.has(id));
     pack.questionIds = [...new Set(pack.questionIds)]; packs.add(pack.id);
   }
   if (!packs.has(bank.activePackId)) throw new Error("Velg en gyldig kveldspakke.");
   return bank;
 }
 export function playableQuestions(bank: QuestionBank): Question[] {
+  return selectedQuestions(bank).filter(q=>!q.afterGameOnly);
+}
+export function afterGameQuestions(bank: QuestionBank): Question[] {
+  return selectedQuestions(bank).filter(q=>q.afterGameOnly);
+}
+function selectedQuestions(bank: QuestionBank): Question[] {
   const selected = new Set(bank.packs.find(pack => pack.id === bank.activePackId)!.questionIds);
   return bank.questions.filter(q => selected.has(q.id) && q.selection === "PICK" && q.readiness === "ready" && !readyProblems(q).length).map(q => ({...structuredClone(q), progressiveImage:q.format === "progressive_image", mode: q.format === "closest" ? "closest" : q.format === "private_choice" ? "private_choice" : "buzzer", status: "unused"}));
 }

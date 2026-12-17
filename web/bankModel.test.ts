@@ -49,3 +49,21 @@ test("content editing adds questions without duplicates and removes reservations
   assert.deepEqual(removed.questionIds,["A","NEW"]);assert.deepEqual(removed.finalQuestionIds,[]);assert.deepEqual(removed.playoffQuestionIds,[]);
   assert.deepEqual(pack.questionIds,["A","F","Q"]);
 });
+
+test("after-game flags survive CSV and JSON round-trips without turning false into true",()=>{
+  const questions=[{...newQuestion(),id:"AFTER",afterGameOnly:true,choices:[]},{...newQuestion(),id:"MAIN",afterGameOnly:false,choices:[]}];
+  assert.deepEqual(importQuestions(exportCsv(questions),false),questions);
+  assert.deepEqual(importQuestions(JSON.stringify(questions),true),questions);
+  const legacy=importQuestions('id,prompt\nOLD,Question',false)[0];assert.equal(legacy.afterGameOnly,false);
+  assert.throws(()=>importQuestions('id,prompt,afterGameOnly\nBAD,Question,sometimes',false),/true eller false/);
+});
+
+test("after-game questions have a separate count and never inflate route, playoff or final coverage",()=>{
+  const ready={...newQuestion(),category:"General",tier:"T2" as const,prompt:"Q",answer:"A",selection:"PICK" as const,readiness:"ready" as const};
+  const pack={id:"P",name:"Evening",questionIds:["M","BONUS"],finalQuestionIds:["BONUS"],playoffQuestionIds:["BONUS"]};
+  const bank={version:1 as const,revision:1,activePackId:"P",packs:[pack],questions:[{...ready,id:"M"},{...ready,id:"BONUS",afterGameOnly:true}]};
+  const summary=packSummary(bank,pack);
+  assert.deepEqual(summary.afterGame.map(q=>q.id),["BONUS"]);
+  assert.deepEqual(summary.playable.map(q=>q.id),["M"]);assert.deepEqual(summary.route.map(q=>q.id),["M"]);
+  assert.equal(summary.playoff.length,0);assert.equal(summary.final.length,0);assert.equal(summary.eligibleFinal.length,1);assert.equal(summary.blocked.length,0);
+});

@@ -41,20 +41,20 @@ test("bank API protects answers, persists uploads and edits, and freezes room co
     assert.equal(moviePack.questions.length,10);assert.ok(moviePack.questions.every((q:any)=>q.category==="Gjett filmen"));
     const bank=await(await fetch(base+"/api/bank",{headers})).json() as any;
     const q={tier:"T5",acceptedAlternatives:[],status:"unused",source:"test",sourceUrl:"",assetBrief:"",notes:"",originalFormat:"",id:"GUT-HTTP",category:"Gutta HTTP",prompt:"Hvem sa dette?",answer:"Rune",choices:["Rune","Lasse"],format:"private_choice",mode:"private_choice",readiness:"ready",selection:"PICK"};
-    bank.questions.push(q);bank.packs.push({id:"http",name:"HTTP kveld",questionIds:[q.id]});bank.activePackId="http";
+    bank.questions.push(q,{...q,id:"AFTER-HTTP",afterGameOnly:true,prompt:"Bonus question",answer:"Rune"});bank.packs.push({id:"http",name:"HTTP kveld",questionIds:[q.id,"AFTER-HTTP"]});bank.activePackId="http";
     let response=await fetch(base+"/api/bank",{headers,method:"PUT",body:JSON.stringify(bank)});assert.equal(response.status,200);const saved=await response.json() as any;
     assert.equal((await fetch(base+"/api/bank",{headers,method:"PUT",body:JSON.stringify(bank)})).status,400);
     response=await fetch(base+"/api/bank/media",{headers,method:"POST",body:JSON.stringify({mime:"image/png",data:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1EAAAAASUVORK5CYII="})});
     assert.equal(response.status,201);const media=await response.json() as any;assert.equal((await fetch(base+media.url)).status,200);
     const host=await connect(base);sockets.push(host);const denied=message(host,"error");host.send(JSON.stringify({type:"host:create_room",adminKey:"wrong-key"}));assert.match((await denied).message,/redaktørnøkkel/);let next=message(host,"state:host");const created=message(host,"room:created");host.send(JSON.stringify({type:"host:create_room",adminKey:"integration-test-key"}));const state=(await next).state;const hostIdentity=await created;assert.equal(state.isTestRoom,false);assert.equal(hostIdentity.testControllers,undefined);
-    assert.equal(state.questionPoolTotal,1);assert.ok(state.map.nodes.filter((n:any)=>n.tier).every((n:any)=>n.category==="Gutta HTTP"));
+    assert.equal(state.questionPoolTotal,1);assert.equal(state.unusedGuttaCount,1);assert.ok(state.map.nodes.filter((n:any)=>n.tier).every((n:any)=>n.category==="Gutta HTTP"));
     saved.questions.find((q:any)=>q.id==="GUT-HTTP").prompt="Endret etter rommet ble opprettet";
     assert.equal((await fetch(base+"/api/bank",{headers,method:"PUT",body:JSON.stringify(saved)})).status,200);
     const tv=await connect(base);sockets.push(tv);let publicNext=message(tv,"state:public");tv.send(JSON.stringify({type:"tv:hello",roomCode:state.roomCode}));await publicNext;
     for(let index=0;index<2;index++){const phone=await connect(base);sockets.push(phone);const joined=message(phone,"team:joined");phone.send(JSON.stringify({type:"team:join",roomCode:state.roomCode,teamName:`Lag ${index}`,players:[`P${index}a`,`P${index}b`]}));await joined;}
     next=message(host,"state:host",m=>m.state.phase==="reading");publicNext=message(tv,"state:public",m=>m.state.phase==="reading");host.send(JSON.stringify({type:"host:start_reading",roomCode:state.roomCode}));
     assert.equal((await next).state.activeQuestion.prompt,"Hvem sa dette?");const publicState=(await publicNext).state;
-    assert.equal(publicState.activeQuestionPublic.answer,undefined);assert.equal(publicState.revealedQuestion,null);
+    assert.doesNotMatch(JSON.stringify(publicState),/Bonus question|AFTER-HTTP/);assert.equal(publicState.activeQuestionPublic.answer,undefined);assert.equal(publicState.revealedQuestion,null);
     for(const ws of sockets)ws.terminate();
     await stop(server.child,"SIGKILL");server=undefined;
     server=await start(directory);base=server.base;

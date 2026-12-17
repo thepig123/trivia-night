@@ -639,3 +639,18 @@ The category uses normal tier scoring. Tier ratings are suggestions, and the
 host should preview the visuals on the actual TV. Counts and maze reachability
 were checked during construction; the four-difference question requires all
 four differences, as described in its judging note.
+
+### Questions reserved for the after-game bonus
+
+In the question bank, select **Kun etterspill** in the table or question editor.
+Selected, ready questions in the active pack are copied into a separate bonus
+pool when creating a new room. They cannot appear on the map, in qualification,
+in the duel, in the finale or in category practice, and do not count toward the
+minimum questions required for those rounds. Any existing qualification or
+finale reservation for a marked question is cleared when saving the bank.
+
+After the game, **Start Gutta-bonus** includes these questions alongside unused
+ordinary Gutta questions. The bonus awards no points and leaves the night's
+results and statistics unchanged. The `afterGameOnly` boolean is preserved in
+JSON/CSV exports and event recovery. Changes to the bank apply to new rooms;
+already created rooms retain their snapshots.

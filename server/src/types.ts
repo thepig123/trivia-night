@@ -31,6 +31,7 @@ export function questionPoints(question: {category?: string | null; tier?: Tier 
 export type QuestionStatus = "unused" | "used" | "retired" | "needs_revision";
 
 export interface Question {
+  afterGameOnly?: boolean;
   id: string;
   category: string;
   subcategory?: string;
