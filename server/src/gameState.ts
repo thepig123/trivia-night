@@ -570,7 +570,7 @@ export class GameEngine {
     const team = this.teams.find(team => team.id === teamId)!;
     const points = questionPoints(this.activeQuestion!,this.imageRevealStage);
     const before = this.phase === "final" ? this.finalState!.scores[team.id] : this.phase === "playoff" ? this.playoffState!.scores[team.id] : team.score;
-    this.award(team, isMovieGuess(this.activeQuestion?.category) ? 0 : -points);
+    this.award(team, -points);
     this.lockedOutTeamIds.push(teamId);
     const after = this.phase === "final" ? this.finalState!.scores[team.id] : this.phase === "playoff" ? this.playoffState!.scores[team.id] : team.score;
     this.announce("wrong",[team.id],"Feil svar",after-before);

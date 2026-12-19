@@ -614,13 +614,23 @@ test("movie image rewards decrease with each reveal and the awarded score matche
     assert.equal(a.score,reward);assert.equal(game.feedback?.points,reward);assert.equal(game.toPublicState().revealedQuestion?.media?.url,"/question-packs/gjett-filmen/frame-01.jpg");
   }
 });
-test("wrong movie guesses cost no points; all teams can retry only after the next reveal",()=>{
+test("wrong movie guesses deduct the current reveal value at every stage",()=>{
+  for(let stage=0;stage<4;stage++){
+    const {game,a}=movieGame();a.score=3000;game.startReading();
+    for(let i=0;i<stage;i++)game.advanceImage();
+    const points=[1000,800,600,400][stage];
+    game.openBuzzers();game.registerBuzz(a.id);game.markWrong(a.id);
+    assert.equal(a.score,3000-points);assert.equal(game.feedback?.points,-points);
+    assert.equal(game.registerBuzz(a.id),false);
+  }
+});
+test("wrong movie guesses deduct points; all teams can retry only after the next reveal",()=>{
   const {game,a,b}=movieGame();a.score=2000;b.score=1000;game.startReading();game.openBuzzers();
   game.registerBuzz(a.id);game.markWrong(a.id);assert.equal(game.registerBuzz(a.id),false);
-  assert.equal(game.toPublicState().activeQuestionPublic!.points,1000);assert.equal(a.score,2000);
-  game.registerBuzz(b.id);game.markWrong(b.id);assert.equal(b.score,1000);assert.equal(game.phase,"buzzing");assert.ok(game.activeQuestion);assert.equal(game.toHostState().statistics.completedQuestions,0);
+  assert.equal(game.toPublicState().activeQuestionPublic!.points,1000);assert.equal(a.score,1000);
+  game.registerBuzz(b.id);game.markWrong(b.id);assert.equal(b.score,0);assert.equal(game.phase,"buzzing");assert.ok(game.activeQuestion);assert.equal(game.toHostState().statistics.completedQuestions,0);
   assert.equal(game.registerBuzz(a.id),false);game.advanceImage();assert.deepEqual(game.lockedOutTeamIds,[]);
-  assert.equal(game.toPublicState().activeQuestionPublic!.points,800);assert.equal(game.registerBuzz(a.id),true);game.markCorrect(a.id);assert.equal(a.score,2800);
+  assert.equal(game.toPublicState().activeQuestionPublic!.points,800);assert.equal(game.registerBuzz(a.id),true);game.markCorrect(a.id);assert.equal(a.score,1800);
   assert.equal(game.toHostState().statistics.completedQuestions,1);
 });
 test("movie reveal supports pause, undo and recovery without dropping lockouts or stage",()=>{

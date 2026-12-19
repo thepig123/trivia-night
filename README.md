@@ -609,7 +609,7 @@ The category is eligible at every route tier. Its reward is **1000 → 800 → 6
 → 400**, determined by the current reveal stage. The TV renders actual pixel
 blocks at 16, 32 and 64 pixels across; stage four and the answer reveal show
 the original frame. The host controls each reveal. A wrong guess locks a team
-out for that stage without a points deduction. Other teams can still try at
+out for that stage and deducts the current reveal value. Other teams can still try at
 the same reward. Revealing the next stage lowers the reward, clears stage
 lockouts and gives a fresh question timer. If everyone misses, or a stage times
 out, the host reveals the next stage; the last stage resolves normally. The
