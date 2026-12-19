@@ -93,10 +93,10 @@ function AdminPanel({ state, roomCode, send, connected, lastError, testControlle
               <span className="team-overview__identity"><span className="team-dot" style={{ background: t.color }} /><span><b>{t.name}</b><small>{t.players?.filter(Boolean).join(" & ")}</small></span>{!t.connected && " ⚠️"}{t.qualifiedForFinal && " 🏆"}</span>
               <span className="team-overview__score">
                 <b>{((state.phase==="playoff" ? (state.playoffState?.scores[t.id]??0)+(state.playoffState?.headStarts?.[t.id]??0) : state.finalState?.scores[t.id]) ?? t.score).toLocaleString()}</b>
-                <button className="btn ghost" style={{ width: "auto", padding: "2px 8px" }} disabled={!!state.playoffState&&!state.finalState} onClick={() => rc("host:adjust_score", { teamId: t.id, delta: -100 })}>
+                <button className="btn ghost" style={{ width: "auto", padding: "2px 8px" }} disabled={(!!state.playoffState&&!state.finalState) || state.phase==="ended" || (!!state.finalState?.targetCorrect && (!state.finalState.finalists.includes(t.id) || !["ready","resolved"].includes(state.finalState.roundPhase)))} onClick={() => rc("host:adjust_score", { teamId: t.id, delta: state.finalState?.targetCorrect ? -1 : -100 })}>
                   -
                 </button>
-                <button className="btn ghost" style={{ width: "auto", padding: "2px 8px" }} disabled={!!state.playoffState&&!state.finalState} onClick={() => rc("host:adjust_score", { teamId: t.id, delta: 100 })}>
+                <button className="btn ghost" style={{ width: "auto", padding: "2px 8px" }} disabled={(!!state.playoffState&&!state.finalState) || state.phase==="ended" || (!!state.finalState?.targetCorrect && (!state.finalState.finalists.includes(t.id) || !["ready","resolved"].includes(state.finalState.roundPhase)))} onClick={() => rc("host:adjust_score", { teamId: t.id, delta: state.finalState?.targetCorrect ? 1 : 100 })}>
                   +
                 </button>
               </span>
@@ -202,7 +202,8 @@ function QualificationPanel({state,roomCode,send}: any) {
 function FinalPanel({ state, roomCode, send }: any) {
   const final=state.finalState;
   const teamName=(id:string)=>state.teams.find((t:any)=>t.id===id)?.name??"Ukjent lag";
-  if(state.phase==="ended") return <section className="card"><h2>🏆 {final.winnerIds.length>1?"Delt seier":"Vinner"}: {final.winnerIds.map(teamName).join(" og ")}</h2>{final.finalists.map((id:string)=><p key={id}>{teamName(id)}: <b>{final.scores[id]} finale-poeng</b></p>)}{final.resultNote&&<p>{final.resultNote}</p>}</section>;
+  if(state.phase==="ended") return <section className="card"><h2>🏆 {final.winnerIds.length>1?"Delt seier":"Vinner"}: {final.winnerIds.map(teamName).join(" og ")}</h2>{final.finalists.map((id:string)=><p key={id}>{teamName(id)}: <b>{final.scores[id]} {final.targetCorrect ? "riktige" : "finale-poeng"}</b></p>)}{final.resultNote&&<p>{final.resultNote}</p>}</section>;
+  if(final.targetCorrect) return <section className="card"><h2>🏆 {final.suddenDeath?"Omspill":"Finale · først til fem riktige"}</h2><p>Spørsmål {final.currentIndex+1} · T1/T2. Riktig svar fyller én markør. Feil svar gir ingen minus, men laget låses ute fra spørsmålet. I private svarrunder kan begge få riktig. Når begge når fem samtidig, fortsetter finalen til ett lag leder.</p><div className="control-row">{final.finalists.map((id:string)=><strong key={id}>{teamName(id)}: {final.scores[id]} riktige · {Math.max(0,final.targetCorrect-final.scores[id])} igjen</strong>)}</div>{final.resultNote&&<p role="status">{final.resultNote}</p>}<p>Lagpanelets +/− justerer ett riktig svar mellom spørsmålene.</p></section>;
   return <section className="card"><h2>🏆 {final.suddenDeath?"Omspill":"Finale"}</h2><p>{final.finalists.map(teamName).join(" mot ")} · Spørsmål {final.currentIndex+1} av {final.questionIds.length}</p><p>Fem spørsmål fra T1/T2 trekkes automatisk; omspill bruker også bare T1/T2. Separate finale-poeng. Riktig buzzer-svar gir spørsmålets verdi; feil trekker samme verdi. Privat flervalg gir poeng til alle riktige; nærmest gir poeng til alle like nærmeste. Ingen minus i disse formatene. Ved uavgjort trekkes nye omspillsspørsmål så lenge banken har flere.</p>
     <div className="control-row">{final.finalists.map((id:string)=><strong key={id}>{teamName(id)}: {final.scores[id]}</strong>)}</div>
 

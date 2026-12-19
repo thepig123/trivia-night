@@ -102,6 +102,7 @@ export interface BuzzEntry {
 }
 
 export interface FinalState {
+  targetCorrect?: number; // Absent in practice and legacy points finales.
   finalists: string[]; // team ids, in qualification order
   questionIds: string[];
   currentIndex: number;

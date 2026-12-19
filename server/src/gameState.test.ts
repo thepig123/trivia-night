@@ -204,7 +204,8 @@ test("an exhausted tied main game requests a host tiebreak before the Final", ()
   assert.equal(game.phase,"final");
   assert.equal(game.activeQuestion, null);
   game.advanceFinal();
-  assert.equal(game.phase, "ended");
+  assert.equal(game.phase, "final");
+  assert.match(game.finalState!.resultNote!,/muntlige/);
 });
 
 test("friend answer includes the host even when the host is not playing", () => {
@@ -247,15 +248,15 @@ test("target changes are rejected during an active question", () => {
   game.pause();game.setTargetScore(2000);assert.equal(game.targetScore,before);
 });
 
-function finalGame(count=12) {
+function finalGame(count=12,legacy=true) {
   const pool: Question[]=Array.from({length:count},(_,i)=>({id:`F${i}`,category:"Test",tier:"T2",prompt:`Spørsmål ${i}`,answer:"Ja",acceptedAlternatives:[],status:"unused",mode:"buzzer"}));
   const game=new BaseGameEngine("FINAL",pool);const a=game.addTeam("A"),b=game.addTeam("B"),c=game.addTeam("C");
   a.score=400;b.score=200;c.score=0;
   a.qualifiedForFinal=true;b.qualifiedForFinal=true; // isolate grand-finale rules from qualification
-  game.finishRoutePhase();assert.equal(game.phase,"final");return {game,a,b,c};
+  game.finishRoutePhase();assert.equal(game.phase,"final");if(legacy)delete game.finalState!.targetCorrect;return {game,a,b,c};
 }
 
-test("five-question final awards separate scores, excludes spectators and declares a winner",()=>{
+test("legacy five-question final awards separate scores, excludes spectators and declares a winner",()=>{
   const {game,a,b,c}=finalGame();const count=game.finalState!.questionIds.length;
   assert.equal(count,5);assert.equal(game.toPublicState().activeQuestionPublic?.prompt,game.activeQuestion?.prompt);
   game.advanceFinal();assert.equal(game.finalState!.currentIndex,0);
@@ -273,7 +274,7 @@ test("five-question final awards separate scores, excludes spectators and declar
   assert.equal(a.score,400);assert.equal(b.score,200);
 });
 
-test("tied final draws sudden-death questions and a correct answer settles it",()=>{
+test("legacy tied final draws sudden-death questions and a correct answer settles it",()=>{
   const {game,a}=finalGame();const count=game.finalState!.questionIds.length;
   for(let i=0;i<count;i++){game.skipQuestion();game.advanceFinal();}
   assert.equal(game.phase,"final");assert.equal(game.finalState!.suddenDeath,true);
@@ -296,7 +297,7 @@ test("exhausted playoff ties require a host tiebreak and preserve the first qual
 test("route exhaustion preserves a reserved final set and an empty tied final ends explicitly shared",()=>{
   const {game,a,b}=finalGame();assert.ok(game.reservedFinalQuestionIds.length>0);
   const empty=new BaseGameEngine("EMPTYFINAL",[]);empty.addTeam("A");empty.addTeam("B");
-  empty.finishRoutePhase();empty.selectFirstQualifier(empty.teams[0].id);empty.advanceFinal();assert.equal(empty.phase,"ended");assert.equal(empty.finalState!.winnerIds.length,2);assert.match(empty.finalState!.resultNote!,/delt seier/);
+  empty.finishRoutePhase();empty.selectFirstQualifier(empty.teams[0].id);delete empty.finalState!.targetCorrect;empty.advanceFinal();assert.equal(empty.phase,"ended");assert.equal(empty.finalState!.winnerIds.length,2);assert.match(empty.finalState!.resultNote!,/delt seier/);
 });
 
 test("private multiple choice also works for finalists and never accepts spectator answers",()=>{
@@ -387,7 +388,7 @@ test("Gutta stays 500 points and only T1/T2 questions may enter the Final",()=>{
     a.score=800;game.startReading();game.openBuzzers();game.registerBuzz(a.id);game.markWrong(a.id);assert.equal(a.score,300);
     game.registerBuzz(b.id);game.markCorrect(b.id);assert.equal(b.score,500);
     game.finishRoutePhase();
-    if(tier==="T1"){game.startReading();game.openBuzzers();game.registerBuzz(a.id);game.markCorrect(a.id);assert.equal(game.finalState!.scores[a.id],500);}
+    if(tier==="T1"){game.startReading();game.openBuzzers();game.registerBuzz(a.id);game.markCorrect(a.id);assert.equal(game.finalState!.scores[a.id],1);}
     else assert.equal(game.finalState!.questionIds.length,0);
   }
 });
@@ -578,7 +579,7 @@ test("closest rounds score finalists, reject spectators and retain result rows",
   game.teams[0].qualifiedForFinal=true;game.teams[1].qualifiedForFinal=true;game.playoffState=null;game.phase="map";game.finishRoutePhase();game.startReading();game.openBuzzers();
   game.submitFriendAnswer(c.id,"100");assert.equal(game.friendAnswers[c.id],undefined);
   game.submitFriendAnswer(a.id,"99");game.submitFriendAnswer(b.id,"80");game.revealFriendAnswers();
-  assert.equal(game.finalState!.scores[a.id],800);assert.equal(game.finalState!.scores[b.id],0);
+  assert.equal(game.finalState!.scores[a.id],1);assert.equal(game.finalState!.scores[b.id],0);
   assert.equal(game.finalState!.roundPhase,"resolved");assert.equal(game.toPublicState().revealedQuestion?.results?.length,2);
 });
 test("progressive images advance only during reading/buzzing, pause safely and support undo",()=>{
@@ -673,7 +674,7 @@ test("finale replacements and sudden death never fall back to easy questions, ev
   const {game,a,b}=hardFinalFixture();
   // Exhaust all hard questions outside the protected finale set; leave easy ones unused.
   for(const q of game.questionPool)if(["T1","T2"].includes(q.tier)&&!game.reservedFinalQuestionIds.includes(q.id))q.status="used";
-  a.qualifiedForFinal=true;b.qualifiedForFinal=true;game.finishRoutePhase();
+  a.qualifiedForFinal=true;b.qualifiedForFinal=true;game.finishRoutePhase();delete game.finalState!.targetCorrect;
   assert.equal(game.finalState!.questionIds.length,5);
   assert.equal(game.replaceQuestion(),true);assert.ok(["T1","T2"].includes(game.activeQuestion!.tier));
   for(let i=0;i<5;i++){game.skipQuestion();game.advanceFinal();}
@@ -826,4 +827,48 @@ test("rejecting a Gutta path leaves its question unused and drawable on a later 
     }
     assert.equal(rejected,true);assert.equal(drawn,true);
   } finally {Math.random=original;}
+});
+
+
+test("race finale continues beyond five questions, wrong answers retain markers, fifth correct wins and undo restores",()=>{
+  const {game,a,b,c}=finalGame(20,false);
+  assert.equal(game.finalState!.targetCorrect,5);
+  assert.equal(game.toPublicState().activeQuestionPublic!.points,1);
+  for(let i=0;i<6;i++) {
+    game.startReading();game.openBuzzers();
+    assert.equal(game.registerBuzz(c.id),false);
+    game.registerBuzz(a.id);
+    if(i===2){game.markWrong(a.id);assert.equal(game.finalState!.scores[a.id],2);game.registerBuzz(b.id);game.markCorrect(b.id);}
+    else game.markCorrect(a.id);
+    if(i<5){assert.equal(game.phase,"final");game.advanceFinal();}
+  }
+  assert.equal(game.phase,"ended");assert.deepEqual(game.finalState!.winnerIds,[a.id]);
+  assert.equal(game.finalState!.scores[a.id],5);assert.equal(game.finalState!.scores[b.id],1);
+  assert.equal(a.score,400);
+  game.undo();assert.equal(game.phase,"final");assert.equal(game.finalState!.scores[a.id],4);
+  const restored=BaseGameEngine.restore(game.exportState());assert.equal(restored.finalState!.targetCorrect,5);assert.equal(restored.finalState!.scores[a.id],4);
+});
+
+test("race private answers reaching five together enter tiebreak; all answers settle before winner",()=>{
+  const {game,a,b,c}=finalGame(20,false);
+  game.finalState!.scores[a.id]=4;game.finalState!.scores[b.id]=4;
+  for(let round=0;round<2;round++) {
+    game.activeQuestion!.mode="private_choice";game.activeQuestion!.choices=["Ja","Nei"];
+    game.startReading();game.openBuzzers();
+    game.submitFriendAnswer(c.id,"Ja");assert.equal(game.friendAnswers[c.id],undefined);
+    game.submitFriendAnswer(a.id,"Ja");game.submitFriendAnswer(b.id,round===0?"Ja":"Nei");game.revealFriendAnswers();
+    if(round===0){assert.equal(game.phase,"final");assert.equal(game.finalState!.suddenDeath,true);assert.deepEqual(Object.values(game.finalState!.scores),[5,5]);game.advanceFinal();}
+  }
+  assert.equal(game.phase,"ended");assert.deepEqual(game.finalState!.winnerIds,[a.id]);assert.equal(game.finalState!.scores[a.id],6);
+});
+
+test("exhausted race waits for oral questions, validates manual markers and declares winner at five",()=>{
+  const {game,a,c}=finalGame(5,false);
+  game.adjustScore(c.id,1);game.adjustScore(a.id,100);assert.equal(game.finalState!.scores[a.id],0);
+  game.startReading();game.openBuzzers();game.adjustScore(a.id,1);assert.equal(game.finalState!.scores[a.id],0);
+  for(let i=0;i<5;i++){game.skipQuestion();game.advanceFinal();}
+  assert.equal(game.phase,"final");assert.match(game.finalState!.resultNote!,/muntlige/);
+  game.adjustScore(a.id,1);game.adjustScore(a.id,-1);assert.equal(game.finalState!.scores[a.id],0);
+  for(let i=0;i<5;i++)game.adjustScore(a.id,1);
+  assert.equal(game.phase,"ended");assert.deepEqual(game.finalState!.winnerIds,[a.id]);
 });

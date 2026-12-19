@@ -446,7 +446,7 @@ export class GameEngine {
   }
   private award(team: Team, points: number) {
     if(this.phase === "playoff") { if(points>0)this.playoffState!.scores[team.id]++; }
-    else if (this.phase === "final") this.finalState!.scores[team.id] = Math.max(0,this.finalState!.scores[team.id] + points);
+    else if (this.phase === "final") this.finalState!.scores[team.id] = Math.max(0,this.finalState!.scores[team.id] + (this.finalState!.targetCorrect ? (points > 0 ? 1 : 0) : points));
     else team.score = Math.max(Math.min(0,team.startingScore??0),team.score + points);
   }
 
@@ -526,11 +526,11 @@ export class GameEngine {
     if (this.phase === "final") {
       const team = this.teams.find(t => t.id === teamId)!;
       this.award(team, questionPoints(this.activeQuestion!,this.imageRevealStage));
-      this.announce("correct",[team.id],"Riktig!",questionPoints(this.activeQuestion!,this.imageRevealStage));
+      this.announce("correct",[team.id],"Riktig!",this.finalState!.targetCorrect ? 1 : questionPoints(this.activeQuestion!,this.imageRevealStage));
       this.log(`${team.name} svarte riktig i finalen.`);
       this.resolveFinalQuestion();
       this.revealQuestion();
-      if (this.finalState!.suddenDeath) this.endFinal();
+      if (!this.finalState!.targetCorrect && this.finalState!.suddenDeath) this.endFinal();
       return;
     }
     const node = this.map.nodes.find((n) => n.id === this.activeNodeId);
@@ -684,7 +684,7 @@ export class GameEngine {
     const correct=entrants.filter(t=>q.mode === "closest" ? Math.abs(distances.get(t.id)!-best) <= Number.EPSILON*4*Math.max(1,best) : q.mode === "sorting" ? this.friendAnswers[t.id] === sortingOrder(q.answer) : this.friendAnswers[t.id] === q.answer);
     for(const team of entrants)this.judgeAttempt(team.id,correct.includes(team));
     this.completeStats();
-    if(correct.length)this.announce("correct",correct.map(t=>t.id),q.mode === "closest" ? "Nærmest!" : "Riktig!",this.phase === "playoff" ? 1 : questionPoints(q));
+    if(correct.length)this.announce("correct",correct.map(t=>t.id),q.mode === "closest" ? "Nærmest!" : "Riktig!",this.phase === "playoff" || (this.phase === "final" && this.finalState?.targetCorrect) ? 1 : questionPoints(q));
     const resultTeams=q.mode === "sorting" ? this.teams.filter(t=>this.eligible(t)) : entrants;
     this.completedAnswers=resultTeams.map(t=>({teamId:t.id,answer:q.mode === "sorting" ? this.friendAnswers[t.id]?.split("").join(" → ") ?? "Ikke svart" : this.friendAnswers[t.id],correct:correct.includes(t),...(q.mode === "closest" ? {distance:distances.get(t.id)} : {})}));
     if(this.phase === "playoff") {
@@ -694,7 +694,7 @@ export class GameEngine {
     if (this.phase === "final") {
       for (const team of correct) this.award(team, questionPoints(this.activeQuestion!,this.imageRevealStage));
       this.resolveFinalQuestion(); this.revealQuestion();
-      if (this.finalState!.suddenDeath && correct.length === 1) this.endFinal();
+      if (!this.finalState!.targetCorrect && this.finalState!.suddenDeath && correct.length === 1) this.endFinal();
       return;
     }
     const node = this.map.nodes.find((candidate) => candidate.id === this.activeNodeId);
@@ -731,7 +731,7 @@ export class GameEngine {
   }
 
   revealQuestion() {
-    if (!this.completedQuestion) return;
+    if (!this.completedQuestion || this.phase === "ended") return;
     this.questionCardDismissed = false;
     const q = this.completedQuestion;
     this.revealedQuestion = {prompt:q.prompt, answer:q.answer, media:q.revealMedia ?? q.media, ...(this.completedAnswers?.length ? {results:this.completedAnswers} : {})};
@@ -870,7 +870,7 @@ export class GameEngine {
     const extras = pool.filter(q=>!this.reservedFinalQuestionIds.includes(q.id)).sort(()=>Math.random()-.5);
     const picks = [...preferred,...reserve,...extras].slice(0,FINAL_QUESTION_COUNT);
     for (const question of picks) question.status = "used";
-    this.finalState = {finalists, questionIds:picks.map(q=>q.id), currentIndex:0, scores:Object.fromEntries(finalists.map(id=>[id,0])), roundPhase:picks.length ? "ready" : "resolved", winnerIds:[], suddenDeath:false, resultNote:null};
+    this.finalState = {targetCorrect:5, finalists, questionIds:picks.map(q=>q.id), currentIndex:0, scores:Object.fromEntries(finalists.map(id=>[id,0])), roundPhase:picks.length ? "ready" : "resolved", winnerIds:[], suddenDeath:false, resultNote:null};
     if(picks.length<FINAL_QUESTION_COUNT)this.log(`Finalen har bare ${picks.length} ubrukte T1/T2-spørsmål. Ingen lettere spørsmål brukes som reserve.`);
     this.activeQuestion = picks[0] ?? null;
     this.activeNodeId = null; this.controllingTeamId = null;
@@ -878,7 +878,7 @@ export class GameEngine {
     this.phase = "final";
     this.announce("final",finalists,"Finalen begynner!");
     this.resetClock();
-    this.log(`Finalen begynner: ${finalists.map(id=>this.teamName(id)).join(" mot ")}. Finale-poengene starter på null.`);
+    this.log(`Finalen begynner: ${finalists.map(id=>this.teamName(id)).join(" mot ")}. Første lag til fem riktige svar vinner.`);
   }
 
   private resolveFinalQuestion() {
@@ -887,6 +887,16 @@ export class GameEngine {
     this.activeQuestion = null;
     this.finalState!.roundPhase = "resolved";
     this.buzzOrder = []; this.lockedOutTeamIds = [];
+    this.checkFinalRace();
+  }
+
+  private checkFinalRace() {
+    const final = this.finalState;
+    if (!final?.targetCorrect || this.phase !== "final") return;
+    const high = Math.max(...final.finalists.map(id=>final.scores[id]));
+    const leaders = final.finalists.filter(id=>final.scores[id]===high);
+    final.suddenDeath = high >= final.targetCorrect && leaders.length > 1;
+    if (high >= final.targetCorrect && leaders.length === 1) this.endFinal();
   }
 
   private endFinal(note: string | null = null) {
@@ -919,13 +929,17 @@ export class GameEngine {
         this.log("Kategoritesten er ferdig. Ingen endringer i hovedspillet.");return;
       }
       const scores = final.finalists.map(id=>final.scores[id]);
-      if (new Set(scores).size > 1 || final.finalists.length < 2) { this.endFinal(); return; }
+      if (!final.targetCorrect && (new Set(scores).size > 1 || final.finalists.length < 2)) { this.endFinal(); return; }
       const unused = this.finalPool().filter(q=>q.status==="unused");
-      if (!unused.length) { this.endFinal("Ingen ubrukte T1/T2-spørsmål igjen til omspill. Finalen ender med delt seier."); return; }
+      if (!unused.length) {
+        if(final.targetCorrect) final.resultNote="Ingen ubrukte T1/T2-spørsmål igjen. Still muntlige spørsmål og bruk +1 per riktig svar i lagpanelet til ett lag vinner.";
+        else this.endFinal("Ingen ubrukte T1/T2-spørsmål igjen til omspill. Finalen ender med delt seier.");
+        return;
+      }
       const question = unused[Math.floor(Math.random()*unused.length)]; question.status = "used";
-      final.questionIds.push(question.id); final.currentIndex = next; final.suddenDeath = true;
+      final.questionIds.push(question.id); final.currentIndex = next; final.suddenDeath = final.targetCorrect ? scores.every(score=>score>=final.targetCorrect!) : true;
       this.activeQuestion = question;
-      this.log("Uavgjort finale. Nytt omspillsspørsmål.");
+      this.log(final.suddenDeath ? "Uavgjort finale. Nytt omspillsspørsmål." : "Nytt finalespørsmål. Første lag til fem riktige vinner.");
     }
     this.resetClock();
     final.roundPhase = "ready"; this.revealedQuestion = null; this.completedQuestion = null; this.completedAnswers = [];
@@ -947,6 +961,14 @@ export class GameEngine {
     const team = this.teams.find((t) => t.id === teamId);
     if (this.phase === "ended" || (this.playoffState && !this.finalState) || !team || !Number.isSafeInteger(delta) || Math.abs(delta) > 100000) return;
     if(this.phase==="lobby"){this.setStartingScore(teamId,team.score+delta);return;}
+    if(this.phase==="final" && this.finalState?.targetCorrect) {
+      const final=this.finalState;
+      if(!final.finalists.includes(teamId) || Math.abs(delta)!==1 || !["ready","resolved"].includes(final.roundPhase)) return;
+      this.checkpoint("justerte riktige svar");
+      final.scores[teamId]=Math.max(0,final.scores[teamId]+delta);
+      this.log(`Verten justerte riktige svar til ${team.name} med ${delta}.`);
+      this.checkFinalRace();return;
+    }
     this.checkpoint("justerte poeng");
     this.award(team, delta);
     this.log(`Verten justerte poengene til ${team.name} med ${delta > 0 ? "+" : ""}${delta}.`);
@@ -1019,7 +1041,7 @@ export class GameEngine {
       map: this.map,
       activeNodeId: this.activeNodeId,
       activeQuestionPublic: this.activeQuestion && (node?.tier || this.phase === "final" || this.phase === "playoff")
-        ? { id:this.activeQuestion.id, category:this.activeQuestion.category, tier:this.activeQuestion.tier, points:this.phase === "playoff" ? 1 : questionPoints(this.activeQuestion,this.imageRevealStage), prompt:this.activeQuestion.prompt, mode:this.activeQuestion.mode ?? "buzzer", choices:this.activeQuestion.choices, progressiveImage:this.activeQuestion.progressiveImage, media:this.activeQuestion.media }
+        ? { id:this.activeQuestion.id, category:this.activeQuestion.category, tier:this.activeQuestion.tier, points:this.phase === "playoff" || (this.phase === "final" && this.finalState?.targetCorrect) ? 1 : questionPoints(this.activeQuestion,this.imageRevealStage), prompt:this.activeQuestion.prompt, mode:this.activeQuestion.mode ?? "buzzer", choices:this.activeQuestion.choices, progressiveImage:this.activeQuestion.progressiveImage, media:this.activeQuestion.media }
         : null,
       buzzOrder: this.buzzOrder.map((b) => ({ teamId: b.teamId })),
       lockedOutTeamIds: this.lockedOutTeamIds,

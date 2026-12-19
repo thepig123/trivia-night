@@ -1,3 +1,4 @@
+import {FinalMarkers} from "./FinalArena";
 import React from "react";
 import {isMovieGuess} from "../types";
 import {buzzTime} from "./StatisticsPanel";
@@ -53,13 +54,14 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
           <h2 style={{ color: me?.color }}>{me?.name}</h2>
         </div>
         <div style={{ textAlign: "right" }}>
-          <div style={{ fontSize: "0.7rem", opacity: 0.6 }}>{inPlayoff && !me?.qualifiedForFinal ? "KVALIFISERING · TOTALT" : "POENG"}</div>
+          <div style={{ fontSize: "0.7rem", opacity: 0.6 }}>{inPlayoff && !me?.qualifiedForFinal ? "KVALIFISERING · TOTALT" : isFinalist && publicState.finalState.targetCorrect ? "RIKTIGE I FINALEN" : "POENG"}</div>
           <div style={{ fontFamily: "var(--font-display)", fontSize: "1.8rem", color: "var(--yellow)" }}>
             {(inPlayoff && !me?.qualifiedForFinal ? ((publicState.playoffState.scores[teamId]??0)+(publicState.playoffState.headStarts?.[teamId]??0)) : isFinalist ? publicState.finalState.scores[teamId] : me?.score) ?? 0}
           </div>
         </div>
       </div>
 
+      {isFinalist && publicState.finalState.targetCorrect && <div className="phone-final-progress"><FinalMarkers score={publicState.finalState.scores[teamId]??0} target={publicState.finalState.targetCorrect}/><strong>{publicState.finalState.suddenDeath ? "Omspill – neste ledelse avgjør" : `${Math.max(0,publicState.finalState.targetCorrect-(publicState.finalState.scores[teamId]??0))} riktige igjen til seier`}</strong></div>}
       <ScreenControls/>
       {inPlayoff && <PlayoffSummary state={publicState}/>}
       {publicState?.practice&&publicState.phase==="ended"?<div className="qualified-card"><strong>KATEGORITESTEN ER FERDIG</strong><span>Hovedspillet er uendret.</span></div>:publicState?.phase === "ended" ? <div className="qualified-card"><strong>{publicState.finalState.winnerIds.includes(teamId) ? "🏆 GRATULERER!" : "SPILLET ER FERDIG"}</strong><span>{publicState.finalState.winnerIds.map((id:string)=>publicState.teams.find((t:any)=>t.id===id)?.name).join(" og ")} vant.</span></div> : inFinal && !isFinalist ? <div className="qualified-card"><strong>FINALE</strong><span>Følg finalen på TV.</span></div> : inPlayoff && !isContender && !qualified ? <div className="qualified-card"><strong>{publicState.playoffState?.safeTeamIds?.includes(teamId)?"KLAR FOR DUELLEN":"UTE AV KVALIFISERINGEN"}</strong><span>Følg kampen om andreplassen på TV.</span></div> : qualified ? <div className="qualified-card"><strong>FINALIST</strong><span>Finaleplassen er sikret. Følg kampen mellom de andre lagene.</span></div> : publicState?.activeQuestionPublic?.mode === "sorting" && phase === "buzzing" ? (
@@ -91,7 +93,7 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
         {publicState?.paused ? "Spillet er satt på pause" : phaseLabel(phase)}
       </div>
       {publicState?.phase === "ended" && publicState.statistics?.teams.find((row:any)=>row.teamId===teamId) && <div className="card"><h3>Lagets kveld</h3>{publicState.statistics.teams.filter((row:any)=>row.teamId===teamId).map((row:any)=><p key={row.teamId}>{row.correct} riktige · {row.wrong} feil<br/>Snitt buzz: {buzzTime(row.averageBuzzMs)}<br/>Raskest: {buzzTime(row.fastestBuzzMs)} · tregest: {buzzTime(row.slowestBuzzMs)}</p>)}</div>}
-      {me && !qualified && !inPlayoff && <div className="final-progress"><div><span>Veien til finalen</span><b>{Math.max(0, publicState.targetScore - me.score).toLocaleString()} poeng igjen</b></div><progress value={Math.max(0,me.score)} max={publicState.targetScore} /></div>}
+      {me && !qualified && !inPlayoff && !inFinal && <div className="final-progress"><div><span>Veien til finalen</span><b>{Math.max(0, publicState.targetScore - me.score).toLocaleString()} poeng igjen</b></div><progress value={Math.max(0,me.score)} max={publicState.targetScore} /></div>}
     </div>
   );
 }

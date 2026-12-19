@@ -167,7 +167,7 @@ I picked defaults so the MVP runs; all are easy to change in one place:
 | Map length | Infinite; five connected rows generated ahead | `server/src/map.ts` → `LOOKAHEAD_ROWS` |
 | Tier pacing | Controlled three-tier spread, shuffled per row | `server/src/map.ts` → `tiersForStep` |
 | Wrong-answer handling | subtract up to the question value, stop at zero or the configured negative starting floor, lock out team, reopen for eligible teams | `GameEngine.markWrong` in `server/src/gameState.ts` |
-| Final format | Five questions, separate scores starting at zero, extra questions on ties, explicit winner/shared-result screen | `GameEngine.startFinal`, `web/src/pages/Host.tsx` → `FinalPanel` |
+| Final format | First to five correct answers, team-photo arena and five markers, extra questions until a unique winner | `GameEngine.startFinal`, `web/src/pages/Host.tsx` → `FinalPanel` |
 | Question bank | Private import; 195 reviewed candidates + 55 archived examples after import | `/questions` |
 | Team colors | 8-color vibrant palette, auto-assigned on join | `server/src/palette.ts` |
 | Elite/wager nodes | not implemented (doc: "should not block the first vertical slice") | — |
@@ -334,22 +334,25 @@ when selecting automatically. Explicit T1/T2 selections get priority, with
 random T1/T2 questions filling the reserve. Older selections below T2 are
 ignored as finale reservations and remain in the ordinary pool. Event creation
 requires five reserved T1/T2 questions; the bank overview shows available counts.
-Small ordinary practice banks may have shorter finals; they never fill with
-easier questions. If no eligible sudden-death question remains, the existing
-explicit shared-win fallback applies. Category-test queues still include every
-playable category and difficulty.
-Both finalists start at zero Final points; route scores are retained
-separately. Other teams spectate. Ordinary questions add/subtract their tier value, with a zero-point floor;
-Gutta questions always use **500 points**, regardless of tier. Other
-private-choice questions award the full value to every correct finalist, with
-zero for incorrect answers. Host reading, buzz, timer, pause, replacement,
-Undo and reveal controls work in the Final too.
+New finales are a **race to five correct answers**. Both finalists start with
+five empty markers; main scores remain separate. Every correct answer fills one
+marker, regardless of question value or category. Wrong buzzer answers keep the
+existing markers and lock that team out for the current question. Private
+formats award one correct answer to every correct finalist (or equally nearest
+team). Both teams are scored before deciding the winner. If both reach five
+together, questions continue until one team leads. The winner is announced
+immediately when a completed question produces a unique leader at five or more.
 
-After five questions (or a shorter available set), the highest Final score wins.
-A tie draws additional unused questions. In sudden death, a sole correct team
-wins immediately; all-wrong / tied private answers can lead to another question.
-If no new questions remain, the result explicitly says **delt seier** instead
-of inventing a winner. A tie for the second seat after the five-question playoff draws extra
+The initial five-question queue expands with unused T1/T2 questions as needed.
+If none remain, the host is prompted to ask oral questions and use the lagpanelet
++1 control for each correct answer; exhaustion never creates an automatic win.
+Manual +1/−1 adjustments work only between questions and only for finalists.
+TV shows team photos, five animated markers, match point and remaining correct
+answers. Phones show their own markers. Host reading, timers, pause, replacement,
+Undo and recovery remain available. Saved legacy finales without a target retain
+their previous points rules; category practice retains its fixed question queue.
+
+A tie for the second seat after the five-question playoff draws extra
 questions for tied leaders only. A tie for first place in the main game
 (for example on simultaneous private answers) uses an explicit host-adjudicated
 oral tiebreak to choose the first qualifier before the playoff. If the playoff

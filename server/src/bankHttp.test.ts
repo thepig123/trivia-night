@@ -171,7 +171,7 @@ test("four real controllers complete route recovery, undo, qualification and a s
       state=await rpc("host:start_reading");assert.equal(state.finalState.roundPhase,"buzzing");await rpc("host:open_buzzers");await buzz(0);
       state=await rpc("host:mark_correct",{teamId:teams[0].teamId});assert.equal(state.finalState.roundPhase,"resolved");state=await rpc("host:advance_final");
     }
-    assert.equal(state.phase,"ended");assert.deepEqual(state.finalState.winnerIds,[teams[0].teamId]);assert.equal(state.finalState.scores[teams[0].teamId],count*800);assert.equal(state.teams[0].score,200);
+    assert.equal(state.phase,"ended");assert.deepEqual(state.finalState.winnerIds,[teams[0].teamId]);assert.equal(state.finalState.scores[teams[0].teamId],5);assert.equal(state.teams[0].score,200);
     const report=message(tv,"state:public",m=>m.state.phase==="ended");tv.send(JSON.stringify({type:"tv:hello",roomCode:code}));const published=(await report).state;
     assert.equal(published.lobby.joinUrl,"https://quiz.vercel.app");assert.ok(published.statistics);
     const firstStats=published.statistics.teams.find((row:any)=>row.teamId===teams[0].teamId);

@@ -154,3 +154,16 @@ test("team picture crops stay inside portrait and landscape images through zoom 
   assert.throws(()=>teamPhotoCrop(0,100,1,50,50));
   const editor=renderToStaticMarkup(createElement(TeamPhotoEditor,{onChange:()=>{},onBusyChange:()=>{}}));assert.match(editor,/Dra i bildet/);assert.match(editor,/image\/\*/);
 });
+
+
+import FinalArena from "./src/components/FinalArena.js";
+test("final arena and phones show five markers, match point and remaining answers",()=>{
+  const pool=questions.map(q=>({...q,tier:"T2" as const}));
+  const game=new GameEngine("ARENA",pool);const a=game.addTeam("Alpha"),b=game.addTeam("Beta");
+  a.qualifiedForFinal=true;b.qualifiedForFinal=true;game.finishRoutePhase();game.finalState!.scores[a.id]=4;
+  const state=game.toPublicState();
+  const arena=renderToStaticMarkup(createElement(FinalArena,{state,obscured:true}));
+  assert.match(arena,/ETT RIKTIG FRA SEIER/);assert.match(arena,/4 av 5 riktige/);assert.match(arena,/final-arena--obscured/);
+  const phone=renderToStaticMarkup(createElement(TeamController,{roomCode:"ARENA",teamId:a.id,publicState:state,send:()=>{},connected:true}));
+  assert.match(phone,/1 riktige igjen til seier/);assert.doesNotMatch(phone,/Veien til finalen/);
+});

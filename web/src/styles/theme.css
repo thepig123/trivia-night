@@ -896,3 +896,28 @@ summary { cursor: pointer; padding: 8px 0; }
 .team-controller-identity { min-width: 0; padding-right: 12px; }
 .team-controller-identity h2 { overflow-wrap: anywhere; }
 .tv-team { min-width: 0; }
+
+/* The finale replaces the route map with a live head-to-head arena. */
+.final-arena {position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 90px minmax(0,1fr);gap:24px;align-content:center;padding:70px 36px 32px;background:radial-gradient(ellipse at 50% 40%,#76582455,transparent 65%);overflow:hidden;}
+.final-arena__heading {position:absolute;top:12px;left:0;right:0;text-align:center;}
+.final-arena__heading h1 {margin:0;color:var(--yellow);font-size:clamp(24px,3vw,44px);letter-spacing:.18em;}
+.final-arena__heading p {margin:4px 0;}
+.final-arena__team {grid-row:1;min-width:0;border:2px solid;border-radius:24px;padding:20px;text-align:center;background:linear-gradient(160deg,#30281ff2,#151313ee);box-shadow:0 12px 50px #0008;}
+.final-arena__team--0 {grid-column:1;}.final-arena__team--1 {grid-column:3;}
+.final-arena__team img,.final-arena__photo {width:100%;aspect-ratio:8/3;object-fit:cover;border-radius:14px;max-height:24vh;}
+.final-arena__photo {display:grid;place-items:center;font-size:64px;}
+.final-arena__team h2 {font-size:clamp(20px,2.7vw,42px);overflow-wrap:anywhere;margin:14px 0;}
+.final-arena__team>strong {font-size:clamp(26px,3vw,48px);color:var(--yellow);}
+.final-arena__team p {font-size:clamp(14px,1.4vw,22px);margin:12px 0 0;}
+.final-arena__team--matchpoint {box-shadow:0 0 45px #d7ad4c66;}
+.final-arena__vs {grid-column:2;grid-row:1;align-self:center;text-align:center;font-size:40px;color:var(--yellow);font-weight:900;}
+.final-markers {display:flex;gap:clamp(5px,1vw,14px);justify-content:center;margin:18px 0;}
+.final-markers span {display:grid;place-items:center;flex:0 1 48px;aspect-ratio:1;border:2px solid #bca86d70;border-radius:50%;font-size:clamp(16px,2vw,30px);color:#21190b;background:#171512;transition:background .35s,box-shadow .35s,transform .35s;}
+.final-markers .is-filled {background:#ebc36b;border-color:#ffe5a0;box-shadow:0 0 18px #ebc36b88;transform:scale(1.06);}
+.final-arena--obscured {grid-template-columns:minmax(0,1fr) min(58vw,720px) minmax(0,1fr);gap:16px;padding:65px 16px 24px;}
+.final-arena--obscured .final-arena__team {padding:12px 8px;border-radius:16px;}
+.final-arena--obscured .final-arena__team h2 {font-size:clamp(16px,1.7vw,28px);}
+.final-arena--obscured .final-markers {gap:5px;flex-wrap:wrap;}
+.final-arena--obscured .final-markers span {flex-basis:28px;font-size:18px;}
+.phone-final-progress {text-align:center;padding:6px 16px 18px;border:1px solid #d8b86266;border-radius:16px;margin:12px 0;background:#d8b8620b;}
+@media(prefers-reduced-motion:reduce){.final-markers span{transition:none;}}
