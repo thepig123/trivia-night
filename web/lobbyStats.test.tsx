@@ -87,3 +87,15 @@ test("sorting TV timer uses the full thirty seconds",()=>{
   const html=renderToStaticMarkup(React.createElement(QuestionTimerBar,{clock:{kind:"question",remainingMs:30000,questionRemainingMs:30000,deadline:Date.now()+30000,warningId:null},phase:"buzzing",mode:"sorting",paused:false,connected:true}));
   assert.match(html,/aria-valuemax="30"/);assert.match(html,/aria-valuenow="30"/);
 });
+
+import SortingQuestionCard from "./src/components/SortingQuestionCard.js";
+import sortingPack from "../server/src/data/sorting-pack.json" with {type:"json"};
+test("sorting TV cards separate four options from the compact answer and team results",()=>{
+  for(const q of sortingPack.questions){
+    const question=renderToStaticMarkup(React.createElement(SortingQuestionCard,{prompt:q.prompt}));
+    assert.match(question,/Alternativer A til D/);assert.doesNotMatch(question,/Riktig rekkefølge/);
+    const answer=renderToStaticMarkup(React.createElement(SortingQuestionCard,{prompt:q.prompt,answer:q.answer,results:[{teamId:"A",answer:"A → B → C → D",correct:true},{teamId:"B",answer:"Ikke svart",correct:false}]}));
+    assert.match(answer,/Riktig rekkefølge/);assert.match(answer,/Rekkefølge/);assert.match(answer,/Ikke svart/);
+    assert.ok(!answer.includes(q.answer.split("\n")[1]),"The long explanation belongs on the host, not the TV card");
+  }
+});
