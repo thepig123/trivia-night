@@ -23,7 +23,7 @@ test("welcome lobby renders the requested title, joining instructions and live t
   const game=new GameEngine("ABCDE");const a=game.addTeam("Guttabois");a.players=["Rune","Lasse"];
   game.configureLobby("quiz med gutta","https://quiz.vercel.app","");
   const html=renderToStaticMarkup(<WelcomeLobby state={game.toPublicState()} origin="http://localhost:5173"/>);
-  assert.match(html,/<h1>quiz med gutta<\/h1>/);assert.match(html,/Skann og bli med/);assert.match(html,/quiz.vercel.app\/join\?room=ABCDE/);assert.match(html,/Rune &amp; Lasse/);assert.match(html,/Spill lobby-musikk/);
+  assert.match(html,/<h1>quiz med gutta<\/h1>/);assert.match(html,/Skann og bli med/);assert.match(html,/quiz.vercel.app\/join\?room=ABCDE/);assert.match(html,/Rune &amp; Lasse/);assert.doesNotMatch(html,/lobby-musikk|<audio/);
   assert.equal(renderToStaticMarkup(<PauseOverlay paused={false}/>),"");
   const pause=renderToStaticMarkup(<PauseOverlay paused/>);assert.match(pause,/role="dialog"/);assert.match(pause,/>PAUSE</);assert.match(pause,/Verten fortsetter/);
 });

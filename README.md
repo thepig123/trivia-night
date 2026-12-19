@@ -534,11 +534,8 @@ not deploy the app or configure its backend: the participant frontend must also
 have a reachable game server via `VITE_WS_URL` (use WSS when serving the frontend
 over HTTPS). `/api` and `/media` routing must reach that same backend when used.
 
-**Spill lobby-musikk** on the TV starts an original soft ambient loop, or the
-optional audio URL configured by the host. Music requires an explicit click,
-has its own saved volume, stops when play starts and pauses with the game.
-A custom file may be an HTTP(S) audio URL or an existing `/media/...` upload.
-The game-cue volume slider remains separate from music volume.
+Background music is managed outside the app (for example with a Spotify playlist).
+The TV retains its separate game-cue volume control.
 
 ## Pause screen
 
