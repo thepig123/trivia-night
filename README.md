@@ -691,9 +691,14 @@ question edits and finish deployments before creating the real event room.
 
 ### Sortering
 
-The sorting pack contains exactly ten Norwegian questions, two per tier. Use
-**＋ Sortering · 10 spørsmål** in the question bank to review/import them.
-Four labelled items appear on TV. Teams buzz and give the entire order aloud;
-the host judges against a private letter sequence and explanation. Normal
-question scoring, wrong-answer deductions and lockouts apply, with no partial
-credit. Phones use the existing buzzer. Sources are saved with each question.
+The sorting pack has exactly ten sourced Norwegian questions, two per tier.
+Use **＋ Sortering · 10 spørsmål** in the question bank to review/import them.
+All eligible teams tap the four items in order on their phones, undo/reset if
+needed, and submit once. A shared 30-second server timer starts at **Åpne svar**;
+the host may reveal earlier. Answers stay private until reveal. Each complete
+correct order earns the question value; incorrect/missing answers earn zero.
+The TV shows the correct order and every eligible team's result. Pause freezes
+the timer; reconnects retain submitted status and a local draft where supported.
+Existing sorting questions derive their phone items and correct order from the
+A.–D. prompt lines and first answer line, so the live bank needs no reimport.
+Create a new room after deploying to use the new mechanic.

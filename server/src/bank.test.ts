@@ -155,29 +155,64 @@ test("after-game questions persist but cannot enter main games, practice or rese
 });
 
 import sortingPack from "./data/sorting-pack.json" with {type:"json"};
-test("sorting pack has ten playable buzzer questions, two per tier, with complete answer permutations",()=>{
+test("sorting pack has ten playable sorting questions, two per tier, with complete answer permutations",()=>{
   const qs=sortingPack.questions;
   const bank=validateBank({version:1,revision:1,questions:qs,packs:[{id:"sorting",name:"Sortering",questionIds:qs.map(q=>q.id)}],activePackId:"sorting"});
   assert.equal(qs.length,10);assert.equal(new Set(qs.map(q=>q.id)).size,10);
   for(const tier of ["T1","T2","T3","T4","T5"])assert.equal(qs.filter(q=>q.tier===tier).length,2);
   for(const q of bank.questions){
-    assert.deepEqual(readyProblems(q),[]);assert.equal(q.mode,"buzzer");
+    assert.deepEqual(readyProblems(q),[]);assert.equal(q.mode,"sorting");assert.equal(q.choices?.length,4);
     assert.deepEqual(q.answer.split("\n")[0].split(" → ").sort(),["A","B","C","D"]);
     for(const label of ["A","B","C","D"])assert.ok(q.prompt.includes(`\n${label}. `));
   }
   assert.equal(playableQuestions(bank).length,10);
 });
 
-test("sorting uses standard buzzer scoring and keeps its order private until revealed",()=>{
+function sortingGame() {
   const qs=sortingPack.questions;
   const bank=validateBank({version:1,revision:1,questions:qs,packs:[{id:"sort",name:"Sortering",questionIds:qs.map(q=>q.id)}],activePackId:"sort"});
-  const game=new GameEngine("SORT",playableQuestions(bank));const a=game.addTeam("Alpha"),b=game.addTeam("Beta");a.score=2000;
+  const game=new GameEngine("SORT",playableQuestions(bank));
+  const teams=["Alpha","Beta","Gamma","Delta"].map(name=>game.addTeam(name));
   game.activateCurrentNode();game.startReading();game.openBuzzers();
-  const publicQuestion=game.toPublicState().activeQuestionPublic!;
-  assert.equal(publicQuestion.category,"Sortering");assert.ok(publicQuestion.prompt.includes("\nA. "));
-  assert.equal((publicQuestion as any).answer,undefined);
-  const points=publicQuestion.points;
-  assert.equal(game.registerBuzz(a.id),true);game.markWrong(a.id);assert.equal(a.score,2000-points);assert.equal(game.registerBuzz(a.id),false);
-  assert.equal(game.registerBuzz(b.id),true);game.markCorrect(b.id);assert.equal(b.score,points);
-  game.revealQuestion();assert.ok(game.toPublicState().revealedQuestion?.answer.includes(" → "));
+  const answer=game.activeQuestion!.answer.split("\n")[0].split(" → ").join("");
+  return {game,teams,answer};
+}
+test("all four teams sort privately and only full correct orders score once",()=>{
+  const {game,teams:[a,b,c,d],answer}=sortingGame();const points=game.toPublicState().activeQuestionPublic!.points;
+  assert.equal(game.toPublicState().activeQuestionPublic!.mode,"sorting");
+  assert.equal((game.toPublicState().activeQuestionPublic as any).answer,undefined);
+  assert.equal(game.registerBuzz(a.id),false);assert.equal(game.clock.questionRemainingMs,30000);
+  game.submitFriendAnswer(a.id,answer);game.submitFriendAnswer(b.id,answer.split("").reverse().join(""));game.submitFriendAnswer(c.id,answer);
+  assert.equal(a.score,0);assert.equal(b.score,0);assert.equal(c.score,0);
+  const before=game.toPublicState();assert.equal((before as any).friendAnswers,undefined);assert.equal(before.revealedQuestion,null);assert.equal(before.friendAnswersSubmitted.length,3);
+  game.revealFriendAnswers();
+  assert.equal(a.score,points);assert.equal(b.score,0);assert.equal(c.score,points);assert.equal(d.score,0);
+  const results=game.toPublicState().revealedQuestion!.results!;assert.equal(results.length,4);assert.equal(results.filter(r=>r.correct).length,2);assert.equal(results.find(r=>r.teamId===d.id)!.answer,"Ikke svart");
+  game.revealFriendAnswers();assert.equal(a.score,points);
+});
+test("sorting rejects incomplete, duplicate, foreign and spectator submissions and locks accepted answers",()=>{
+  const {game,teams:[a,b],answer}=sortingGame();
+  for(const invalid of ["","ABC","AABC","ABCE","ABCDX","A B C D","abcd"])game.submitFriendAnswer(a.id,invalid);
+  game.submitFriendAnswer("unknown",answer);assert.deepEqual(game.friendAnswers,{});
+  b.qualifiedForFinal=true;game.submitFriendAnswer(b.id,answer);assert.equal(game.friendAnswers[b.id],undefined);
+  game.submitFriendAnswer(a.id,answer);game.submitFriendAnswer(a.id,answer.split("").reverse().join(""));assert.equal(game.friendAnswers[a.id],answer);
+});
+test("sorting pause, recovery, deadline and undo preserve submissions and prevent late scoring",()=>{
+  const {game,teams:[a,b],answer}=sortingGame();game.submitFriendAnswer(a.id,answer);game.pause();
+  const remaining=game.clock.remainingMs;assert.ok(remaining>29000);game.submitFriendAnswer(b.id,answer);assert.equal(game.friendAnswers[b.id],undefined);
+  assert.equal(game.tick(Date.now()+60000),false);
+  const restored=GameEngine.restore(game.exportState());assert.equal(restored.paused,true);assert.equal(restored.friendAnswers[a.id],answer);assert.equal(restored.clock.remainingMs,remaining);
+  restored.resume();assert.ok(restored.clock.deadline!>Date.now()+29000);
+  const points=restored.toPublicState().activeQuestionPublic!.points;
+  restored.clock.deadline=Date.now()-1;restored.submitFriendAnswer(b.id,answer);
+  assert.equal(restored.teams.find(t=>t.id===a.id)!.score,points);assert.equal(restored.teams.find(t=>t.id===b.id)!.score,0);assert.ok(restored.revealedQuestion);
+  restored.undo();assert.equal(restored.paused,true);assert.equal(restored.teams.find(t=>t.id===a.id)!.score,0);assert.equal(restored.friendAnswers[a.id],answer);assert.equal(restored.revealedQuestion,null);
+  restored.resume();restored.revealFriendAnswers();assert.equal(restored.teams.find(t=>t.id===a.id)!.score,points);
+});
+test("sorting validation derives old bank items and rejects ambiguous/missing answer orders",()=>{
+  const qs=structuredClone(sortingPack.questions);(qs[0] as any).mode="buzzer";delete (qs[0] as any).choices;
+  const bank=validateBank({version:1,revision:1,questions:qs,packs:[{id:"sort",name:"Sortering",questionIds:qs.map(q=>q.id)}],activePackId:"sort"});
+  assert.equal(bank.questions[0].mode,"sorting");assert.equal(bank.questions[0].choices?.length,4);
+  const bad=structuredClone(bank);bad.questions[0].answer="A → A → C → D";assert.throws(()=>validateBank(bad),/Sortering/);
+  bad.questions[0].answer=bank.questions[0].answer;bad.questions[0].prompt=bad.questions[0].prompt.replace("D. ","E. ");assert.throws(()=>validateBank(bad),/Sortering/);
 });

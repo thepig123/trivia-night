@@ -80,3 +80,10 @@ test("host question remains readable with alternatives, choices and private note
   assert.doesNotMatch(html,/<details/);
   assert.doesNotMatch(JSON.stringify(game.toPublicState()),/Host answer|Also accepted|Private note/);
 });
+
+test("sorting TV timer uses the full thirty seconds",()=>{
+  assert.deepEqual(timerBarState(30000,30000),{ratio:1,seconds:30,urgent:false});
+  assert.equal(timerBarState(15000,30000).ratio,.5);
+  const html=renderToStaticMarkup(React.createElement(QuestionTimerBar,{clock:{kind:"question",remainingMs:30000,questionRemainingMs:30000,deadline:Date.now()+30000,warningId:null},phase:"buzzing",mode:"sorting",paused:false,connected:true}));
+  assert.match(html,/aria-valuemax="30"/);assert.match(html,/aria-valuenow="30"/);
+});

@@ -850,3 +850,14 @@ summary { cursor: pointer; padding: 8px 0; }
 .tv-header .screen-controls small { position: absolute; top: 56px; z-index: 20; padding: 12px; border-radius: 8px; background: var(--bg-panel); color: var(--cream); }
 
 .tv-question p.sorting-prompt { white-space: pre-wrap; text-align: left; text-wrap: wrap; max-width: 52ch; font-size: clamp(1.35rem, 2.4vw, 2.6rem); line-height: 1.4; }
+
+.sorting-answer-panel { width: min(100%, 520px); display: grid; gap: 12px; margin-top: 16px; }
+.sorting-answer-panel p { margin: 0; line-height: 1.4; }
+.sorting-answer-panel__timer { font-weight: 800; color: var(--yellow); }
+.sorting-answer-panel__items { display: grid; gap: 8px; }
+.sorting-answer-panel__items .btn { text-align: left; min-height: 52px; white-space: normal; }
+.sorting-answer-panel__items b { display: inline-block; min-width: 28px; }
+.sorting-answer-panel__order { min-height: 32px; margin: 0; padding-left: 24px; }
+.sorting-answer-panel__order li { padding: 4px; }
+.sorting-answer-panel__actions { display: flex; gap: 8px; }
+.sorting-answer-panel__actions .btn { flex: 1; }

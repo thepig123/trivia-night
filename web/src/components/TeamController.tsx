@@ -3,6 +3,7 @@ import {isMovieGuess} from "../types";
 import {buzzTime} from "./StatisticsPanel";
 import PauseOverlay from "./PauseOverlay";
 import PlayoffSummary from "./PlayoffSummary";
+import SortingAnswerPanel from "./SortingAnswerPanel";
 import NumericAnswerPanel from "./NumericAnswerPanel";
 import ScreenControls from "./ScreenControls";
 
@@ -16,7 +17,7 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
   const iBuzzed = publicState?.buzzOrder?.some((b: any) => b.teamId === teamId);
   const iAmLocked = publicState?.lockedOutTeamIds?.includes(teamId);
   const iAmFirst = phase === "adjudicating" && publicState?.currentResponderId === teamId;
-  const canBuzz = connected && !publicState?.paused && phase === "buzzing" && (!inFinal || isFinalist) && (!inPlayoff || isContender) && (inFinal || !me?.qualifiedForFinal) && publicState?.activeQuestionPublic?.mode !== "closest" && !iBuzzed && !iAmLocked;
+  const canBuzz = connected && !publicState?.paused && phase === "buzzing" && (!inFinal || isFinalist) && (!inPlayoff || isContender) && (inFinal || !me?.qualifiedForFinal) && !["closest","sorting"].includes(publicState?.activeQuestionPublic?.mode) && !iBuzzed && !iAmLocked;
   const isFriendRound = ["friend_group", "private_choice"].includes(publicState?.activeQuestionPublic?.mode);
   const friendSubmitted = publicState?.friendAnswersSubmitted?.includes(teamId);
   const qualified = me?.qualifiedForFinal && !inFinal;
@@ -61,7 +62,9 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
 
       <ScreenControls/>
       {inPlayoff && <PlayoffSummary state={publicState}/>}
-      {publicState?.practice&&publicState.phase==="ended"?<div className="qualified-card"><strong>KATEGORITESTEN ER FERDIG</strong><span>Hovedspillet er uendret.</span></div>:publicState?.phase === "ended" ? <div className="qualified-card"><strong>{publicState.finalState.winnerIds.includes(teamId) ? "🏆 GRATULERER!" : "SPILLET ER FERDIG"}</strong><span>{publicState.finalState.winnerIds.map((id:string)=>publicState.teams.find((t:any)=>t.id===id)?.name).join(" og ")} vant.</span></div> : inFinal && !isFinalist ? <div className="qualified-card"><strong>FINALE</strong><span>Følg finalen på TV.</span></div> : inPlayoff && !isContender && !qualified ? <div className="qualified-card"><strong>{publicState.playoffState?.safeTeamIds?.includes(teamId)?"KLAR FOR DUELLEN":"UTE AV KVALIFISERINGEN"}</strong><span>Følg kampen om andreplassen på TV.</span></div> : qualified ? <div className="qualified-card"><strong>FINALIST</strong><span>Finaleplassen er sikret. Følg kampen mellom de andre lagene.</span></div> : publicState?.activeQuestionPublic?.mode === "closest" && phase === "buzzing" ? (
+      {publicState?.practice&&publicState.phase==="ended"?<div className="qualified-card"><strong>KATEGORITESTEN ER FERDIG</strong><span>Hovedspillet er uendret.</span></div>:publicState?.phase === "ended" ? <div className="qualified-card"><strong>{publicState.finalState.winnerIds.includes(teamId) ? "🏆 GRATULERER!" : "SPILLET ER FERDIG"}</strong><span>{publicState.finalState.winnerIds.map((id:string)=>publicState.teams.find((t:any)=>t.id===id)?.name).join(" og ")} vant.</span></div> : inFinal && !isFinalist ? <div className="qualified-card"><strong>FINALE</strong><span>Følg finalen på TV.</span></div> : inPlayoff && !isContender && !qualified ? <div className="qualified-card"><strong>{publicState.playoffState?.safeTeamIds?.includes(teamId)?"KLAR FOR DUELLEN":"UTE AV KVALIFISERINGEN"}</strong><span>Følg kampen om andreplassen på TV.</span></div> : qualified ? <div className="qualified-card"><strong>FINALIST</strong><span>Finaleplassen er sikret. Følg kampen mellom de andre lagene.</span></div> : publicState?.activeQuestionPublic?.mode === "sorting" && phase === "buzzing" ? (
+        <SortingAnswerPanel key={`${teamId}:${publicState.activeQuestionPublic.id}`} items={publicState.activeQuestionPublic.choices??[]} prompt={publicState.activeQuestionPublic.prompt} storageKey={`trivia-sort:${roomCode}:${teamId}:${publicState.activeQuestionPublic.id}`} clock={publicState.questionClock} disabled={!connected||publicState.paused} submitted={!!friendSubmitted} onSubmit={answer=>send({type:"team:submit_friend_answer",roomCode,teamId,answer})}/>
+      ) : publicState?.activeQuestionPublic?.mode === "closest" && phase === "buzzing" ? (
         <NumericAnswerPanel key={publicState.activeQuestionPublic.id} disabled={!connected || publicState.paused} submitted={!!friendSubmitted} onSubmit={answer=>send({type:"team:submit_friend_answer",roomCode,teamId,answer})}/>
       ) : isFriendRound && phase === "buzzing" ? (
         <div className="friend-answer-panel">

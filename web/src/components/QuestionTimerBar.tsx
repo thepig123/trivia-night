@@ -1,9 +1,9 @@
 import React, {useEffect,useState} from "react";
 import type {QuestionClock} from "../types";
 
-export function timerBarState(remainingMs:number) {
-  const remaining=Math.max(0,Math.min(15000,remainingMs));
-  return {ratio:remaining/15000,seconds:Math.round(remaining/100)/10,urgent:remaining<=5000};
+export function timerBarState(remainingMs:number,durationMs=15000) {
+  const remaining=Math.max(0,Math.min(durationMs,remainingMs));
+  return {ratio:remaining/durationMs,seconds:Math.round(remaining/100)/10,urgent:remaining<=5000};
 }
 
 export default function QuestionTimerBar({clock,phase,mode,paused,connected}:{clock:QuestionClock;phase:string|undefined;mode:string|undefined;paused:boolean;connected:boolean}) {
@@ -23,8 +23,9 @@ export default function QuestionTimerBar({clock,phase,mode,paused,connected}:{cl
     return()=>cancelAnimationFrame(frame);
   },[clock.remainingMs,clock.deadline,visible,paused]);
   if(!visible)return null;
-  const state=timerBarState(remaining);
-  return <div className={`question-timer-bar${state.urgent?" question-timer-bar--urgent":""}`} role="progressbar" aria-label="Svartid igjen" aria-valuemin={0} aria-valuemax={15} aria-valuenow={state.seconds}>
+  const duration=mode==="sorting"?30000:15000;
+  const state=timerBarState(remaining,duration);
+  return <div className={`question-timer-bar${state.urgent?" question-timer-bar--urgent":""}`} role="progressbar" aria-label="Svartid igjen" aria-valuemin={0} aria-valuemax={duration/1000} aria-valuenow={state.seconds}>
     <div className="question-timer-bar__fill" style={{transform:`scaleX(${state.ratio})`}}/>
   </div>;
 }

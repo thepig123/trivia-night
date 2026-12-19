@@ -281,3 +281,34 @@ test("closest guesses and image stages travel over WebSockets with role checks a
     state=await rpc("host:undo");assert.equal(state.paused,true);assert.equal(state.imageRevealStage,0);
   } finally {for(const ws of sockets)ws.terminate();if(server)await stop(server.child);rmSync(directory,{recursive:true,force:true});}
 });
+
+import sortingPack from "./data/sorting-pack.json" with {type:"json"};
+test("four sorting phones submit privately over WebSockets, reconnect and score automatically",{timeout:20000},async()=>{
+  const directory=mkdtempSync(join(tmpdir(),"trivia-sort-phones-"));let server:Awaited<ReturnType<typeof start>>|undefined;const sockets:WebSocket[]=[];
+  const headers={Authorization:"Bearer integration-test-key","Content-Type":"application/json"};
+  try{
+    server=await start(directory,false);const base=server.base;
+    const bank=await(await fetch(base+"/api/bank",{headers})).json() as any;
+    bank.questions=sortingPack.questions;bank.packs[0].questionIds=bank.questions.map((q:any)=>q.id);
+    assert.equal((await fetch(base+"/api/bank",{headers,method:"PUT",body:JSON.stringify(bank)})).status,200);
+    const host=await connect(base);sockets.push(host);const created=message(host,"room:created");let next=message(host,"state:host");
+    host.send(JSON.stringify({type:"host:create_room",adminKey:"integration-test-key",testMode:true}));let state=(await next).state;
+    const credentials=(await created).testControllers;const code=state.roomCode;
+    const rpc=async(type:string,extra:object={})=>{const result=message(host,"state:host");host.send(JSON.stringify({type,roomCode:code,...extra}));return(await result).state;};
+    const phones:WebSocket[]=[];
+    for(const identity of credentials){const phone=await connect(base);phones.push(phone);sockets.push(phone);const joined=message(phone,"team:joined");phone.send(JSON.stringify({type:"team:resume",roomCode:code,teamId:identity.teamId,sessionToken:identity.sessionToken}));await joined;}
+    state=await rpc("host:start_reading");state=await rpc("host:open_buzzers");assert.equal(state.activeQuestion.mode,"sorting");assert.equal(state.activeQuestion.choices.length,4);assert.ok(state.questionClock.remainingMs>29000);
+    const answer=state.activeQuestion.answer.split("\n")[0].split(" → ").join("");
+    const points=state.activeQuestionPublic?.points??({T1:1000,T2:800,T3:600,T4:400,T5:200} as any)[state.activeQuestion.tier];
+    for(let i=0;i<3;i++){
+      const received=message(phones[3],"state:public",m=>m.state.friendAnswersSubmitted.length===i+1);
+      phones[i].send(JSON.stringify({type:"team:submit_friend_answer",roomCode:code,teamId:credentials[i].teamId,answer:i===1?answer.split("").reverse().join(""):answer}));
+      const pub=(await received).state;assert.equal(pub.friendAnswers,undefined);assert.equal(pub.activeQuestionPublic.answer,undefined);assert.equal(pub.revealedQuestion,null);
+    }
+    phones[0].terminate();const reconnected=await connect(base);sockets.push(reconnected);const resumed=message(reconnected,"state:public",m=>m.state.friendAnswersSubmitted.includes(credentials[0].teamId));
+    reconnected.send(JSON.stringify({type:"team:resume",roomCode:code,teamId:credentials[0].teamId,sessionToken:credentials[0].sessionToken}));await resumed;
+    const revealed=message(phones[3],"state:public",m=>!!m.state.revealedQuestion);
+    await rpc("host:reveal_friend_answers");const result=(await revealed).state;assert.equal(result.revealedQuestion.results.length,4);
+    for(let i=0;i<4;i++)assert.equal(result.teams.find((t:any)=>t.id===credentials[i].teamId).score,i===0||i===2?points:0);
+  }finally{for(const ws of sockets)ws.terminate();if(server)await stop(server.child);rmSync(directory,{recursive:true,force:true});}
+});

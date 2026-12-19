@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import seed from "./data/question-bank.json" with { type: "json" };
-import { isGutta, isMovieGuess, numericAnswer } from "./types.js";
+import { isGutta, isMovieGuess, numericAnswer, sortingChoices, sortingOrder } from "./types.js";
 import type { Question } from "./types.js";
 
 export const FORMATS = ["text", "emoji", "image", "audio", "private_choice", "closest", "sorting", "list", "wager", "progressive_image", "timer"] as const;
@@ -28,6 +28,7 @@ export function readyProblems(q: BankQuestion): string[] {
   if (q.format === "image" || q.format === "audio") {
     if (!q.media?.url || q.media.type !== q.format) problems.push("Last opp riktig mediefil før spørsmålet er klart.");
   }
+  if (q.format === "sorting" && (sortingChoices(q.prompt).length !== 4 || !sortingOrder(q.answer))) problems.push("Sortering trenger fire linjer merket A. til D. og fasit med A–D én gang hver på første linje.");
   if (q.format === "closest" && numericAnswer(q.answer) === null) problems.push("Nærmest trenger en gyldig tallfasit (punktum eller komma, maks 15 sifre).");
   if (q.format === "progressive_image" && (!q.media?.url || q.media.type !== "image")) problems.push("Last opp et bilde til den progressive avsløringen.");
   if (q.format === "private_choice" && (!q.choices || new Set(q.choices.filter(c => c.trim())).size < 2 || q.choices.some(c => !c.trim()) || !q.choices.includes(q.answer))) problems.push("Flervalg trenger minst to alternativer, inkludert fasiten.");
@@ -58,8 +59,12 @@ export function validateBank(value: unknown): QuestionBank {
     }
     if (q.readiness === "ready" && readyProblems(q).length) throw new Error(`${q.id}: ${readyProblems(q).join(" ")}`);
     q.status = "unused";
-    q.mode = q.format === "closest" ? "closest" : q.format === "private_choice" ? "private_choice" : "buzzer";
+    q.mode = q.format === "closest" ? "closest" : q.format === "private_choice" ? "private_choice" : q.format === "sorting" ? "sorting" : "buzzer";
     q.progressiveImage = q.format === "progressive_image";
+    if(q.format === "sorting") {
+      q.choices=sortingChoices(q.prompt);
+      if(q.hostNote === "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.")q.hostNote="Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.";
+    }
   }
   const packs = new Set<string>();
   for (const pack of bank.packs) {
@@ -85,7 +90,7 @@ export function afterGameQuestions(bank: QuestionBank): Question[] {
 }
 function selectedQuestions(bank: QuestionBank): Question[] {
   const selected = new Set(bank.packs.find(pack => pack.id === bank.activePackId)!.questionIds);
-  return bank.questions.filter(q => selected.has(q.id) && q.selection === "PICK" && q.readiness === "ready" && !readyProblems(q).length).map(q => ({...structuredClone(q), progressiveImage:q.format === "progressive_image", mode: q.format === "closest" ? "closest" : q.format === "private_choice" ? "private_choice" : "buzzer", status: "unused"}));
+  return bank.questions.filter(q => selected.has(q.id) && q.selection === "PICK" && q.readiness === "ready" && !readyProblems(q).length).map(q => ({...structuredClone(q), progressiveImage:q.format === "progressive_image", mode: q.format === "closest" ? "closest" : q.format === "private_choice" ? "private_choice" : q.format === "sorting" ? "sorting" : "buzzer", status: "unused"}));
 }
 export class BankStore {
   private bank: QuestionBank;

@@ -1,4 +1,4 @@
-import { numericAnswer, isMovieGuess, isFinalQuestion } from "../types";
+import { numericAnswer, isMovieGuess, isFinalQuestion, sortingChoices, sortingOrder } from "../types";
 import type { Question } from "../types";
 export const FORMATS = ["text", "emoji", "image", "audio", "private_choice", "closest", "sorting", "list", "wager", "progressive_image", "timer"] as const;
 export type Format = typeof FORMATS[number];
@@ -11,13 +11,14 @@ export interface BankQuestion extends Question {
 }
 export interface QuestionPack { id: string; name: string; questionIds: string[]; finalQuestionIds?: string[]; playoffQuestionIds?: string[] }
 export interface QuestionBank { version: 1; revision: number; questions: BankQuestion[]; packs: QuestionPack[]; activePackId: string }
-export const FORMAT_LABELS: Record<Format,string> = { text:"Tekst / åpen buzzer", emoji:"Emoji / åpen buzzer", image:"Bilde / åpen buzzer", audio:"Lyd / åpen buzzer", private_choice:"Privat flervalg", closest:"Nærmest · tallgjetting", sorting:"Sortering · åpen buzzer", list:"Nevn flere (utkast)", wager:"Innsats (utkast)", progressive_image:"Progressivt bilde", timer:"Presisjonsduell (utkast)" };
+export const FORMAT_LABELS: Record<Format,string> = { text:"Tekst / åpen buzzer", emoji:"Emoji / åpen buzzer", image:"Bilde / åpen buzzer", audio:"Lyd / åpen buzzer", private_choice:"Privat flervalg", closest:"Nærmest · tallgjetting", sorting:"Sortering · alle lag", list:"Nevn flere (utkast)", wager:"Innsats (utkast)", progressive_image:"Progressivt bilde", timer:"Presisjonsduell (utkast)" };
 export const READY_LABELS = {draft:"Utkast",needs_assets:"Trenger medier",ready:"Klar",archived:"Arkivert"};
 export function readyProblems(q: BankQuestion): string[] {
   const errors: string[] = [];
   if (!q.category.trim() || !q.prompt.trim() || !q.answer.trim()) errors.push("Fyll ut kategori, spørsmål og fasit.");
   if (!["text","emoji","image","audio","private_choice","closest","progressive_image","sorting"].includes(q.format)) errors.push("Spillmekanikken er ikke implementert ennå. Lagre som utkast.");
   if (["image","audio"].includes(q.format) && (!q.media?.url || q.media.type !== q.format)) errors.push("Legg til riktig bilde eller lydfil.");
+  if (q.format === "sorting" && (sortingChoices(q.prompt).length !== 4 || !sortingOrder(q.answer))) errors.push("Sortering trenger fire linjer merket A. til D. og fasit med A–D én gang hver på første linje.");
   if (q.format === "closest" && numericAnswer(q.answer) === null) errors.push("Nærmest trenger en gyldig tallfasit (punktum eller komma, maks 15 sifre).");
   if (q.format === "progressive_image" && (!q.media?.url || q.media.type !== "image")) errors.push("Last opp et bilde til den progressive avsløringen.");
   if (q.format === "private_choice" && (new Set((q.choices ?? []).filter(c => c.trim())).size < 2 || (q.choices ?? []).some(c => !c.trim()) || !q.choices?.includes(q.answer))) errors.push("Legg til minst to alternativer. Ett må være identisk med fasiten.");
@@ -72,7 +73,7 @@ export function importQuestions(text: string, json: boolean): BankQuestion[] {
     if (!Array.isArray(qs)) throw new Error("JSON må inneholde en spørsmålsliste eller en eksportert bank.");
     if (!Array.isArray(value) && value.version !== 1) throw new Error("Ukjent bankversjon.");
     if (qs.some(q => !q || typeof q !== "object" || typeof q.id !== "string" || !q.id.trim())) throw new Error("Hvert spørsmål må ha en stabil ID.");
-    return qs.map(q => ({...newQuestion(), ...q}));
+    return qs.map(q => ({...newQuestion(), ...q,...(q.format === "sorting" ? {mode:"sorting" as const,choices:sortingChoices(q.prompt)} : {})}));
   }
   const rows = parseCsv(text); const headers = rows.shift();
   if (!headers) throw new Error("CSV-filen er tom.");
@@ -98,6 +99,7 @@ export function importQuestions(text: string, json: boolean): BankQuestion[] {
       q.readiness = ["image","audio"].includes(q.format) ? "needs_assets" : ["text","emoji"].includes(q.format) ? "ready" : "draft";
       q.source = "spreadsheet";
     }
+    if(q.format === "sorting"){q.mode="sorting";q.choices=sortingChoices(q.prompt);}
     return q as BankQuestion;
   });
 }

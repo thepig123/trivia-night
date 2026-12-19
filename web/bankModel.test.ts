@@ -69,8 +69,8 @@ test("after-game questions have a separate count and never inflate route, playof
 });
 
 import sortingPack from "./../server/src/data/sorting-pack.json" with {type:"json"};
-test("sorting import stays playable through JSON and CSV and still uses a buzzer",()=>{
+test("sorting import stays playable through JSON and CSV with sorting mode",()=>{
  const questions=importQuestions(JSON.stringify(sortingPack),true);
  assert.equal(questions.length,10);
- for(const q of importQuestions(exportCsv(questions),false)){assert.deepEqual(readyProblems(q),[]);assert.equal(q.mode,"buzzer");assert.equal(q.format,"sorting");}
+ for(const q of importQuestions(exportCsv(questions),false)){assert.deepEqual(readyProblems(q),[]);assert.equal(q.mode,"sorting");assert.equal(q.format,"sorting");}
 });

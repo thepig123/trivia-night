@@ -15,7 +15,7 @@ import type {
   Tier,
   QuestionClock,
 } from "./types.js";
-import { questionPoints, isGutta, isMovieGuess, numericAnswer, isFinalQuestion } from "./types.js";
+import { questionPoints, isGutta, isMovieGuess, numericAnswer, isFinalQuestion, sortingOrder } from "./types.js";
 import { generateRouteMap, legalNextNodeIds, chooseRoute, markNodeCompleted, refreshRouteOptions } from "./map.js";
 import { summarizeStats } from "./statistics.js";
 import { TEAM_COLORS } from "./palette.js";
@@ -247,7 +247,7 @@ export class GameEngine {
   }
   private completeStats(skipped=false) { const record=this.trackQuestion();if(record){record.resolved=true;record.skipped ||= skipped;} }
 
-  private duration() { return this.activeQuestion?.mode === "closest" ? 0 : 15000; }
+  private duration() { return this.activeQuestion?.mode === "closest" ? 0 : this.activeQuestion?.mode === "sorting" ? 30000 : 15000; }
   private resetClock() { this.clock={kind:null,remainingMs:this.duration(),deadline:null,questionRemainingMs:this.duration(), warningId:null}; this.imageRevealStage=0; this.buzzElapsedMs=0;this.buzzWindowStartedAt=null; }
   private freezeClock(now=Date.now()) { if(this.clock.deadline!==null)this.clock.remainingMs=Math.max(0,this.clock.deadline-now);this.clock.deadline=null; }
   private stopClock() { this.freezeClock();this.freezeBuzzWindow();this.clock.kind=null; }
@@ -265,7 +265,7 @@ export class GameEngine {
       this.clock.warningId=nanoid(10);
       this.log("Lydsignal: laget har brukt sju sekunder. Verten avgjør svaret uten automatisk trekk.");
     } else if(kind==="question") {
-      if(["private_choice","friend_group","closest"].includes(this.activeQuestion?.mode??"")) this.revealFriendAnswers();
+      if(["private_choice","friend_group","closest","sorting"].includes(this.activeQuestion?.mode??"")) this.revealFriendAnswers();
       else {
         this.checkpoint("spørsmålstiden løp ut");
         if(this.canRevealMovieStage()) {
@@ -482,7 +482,7 @@ export class GameEngine {
   registerBuzz(teamId: string): boolean {
     if (this.paused || this.tick()) return false;
     if (!this.teams.some((team) => team.id === teamId && this.eligible(team))) return false;
-    if (this.questionPhase() !== "buzzing" || ["friend_group", "private_choice", "closest"].includes(this.activeQuestion?.mode ?? "")) return false;
+    if (this.questionPhase() !== "buzzing" || ["friend_group", "private_choice", "closest", "sorting"].includes(this.activeQuestion?.mode ?? "")) return false;
     if (this.lockedOutTeamIds.includes(teamId)) return false;
     if (this.buzzOrder.some((b) => b.teamId === teamId)) return false;
     const record=this.trackQuestion();
@@ -661,17 +661,19 @@ export class GameEngine {
   }
 
   submitFriendAnswer(teamId: string, answer: string) {
-    if (this.paused || this.tick() || this.questionPhase() !== "buzzing" || !["friend_group", "private_choice", "closest"].includes(this.activeQuestion?.mode ?? "")) return;
+    if (this.paused || this.tick() || this.questionPhase() !== "buzzing" || !["friend_group", "private_choice", "closest", "sorting"].includes(this.activeQuestion?.mode ?? "")) return;
     const team = this.teams.find((candidate) => candidate.id === teamId && this.eligible(candidate));
     if (!team || this.friendAnswers[teamId]) return;
     if (this.activeQuestion?.mode === "closest") {
       if (numericAnswer(answer) === null) return;
+    } else if (this.activeQuestion?.mode === "sorting") {
+      if(!/^[A-D]{4}$/.test(answer) || sortingOrder(answer)!==answer)return;
     } else if (!this.activeQuestion?.choices?.includes(answer)) return;
     this.friendAnswers[teamId] = answer;
   }
 
   revealFriendAnswers() {
-    if (this.paused || this.questionPhase() !== "buzzing" || !["friend_group", "private_choice", "closest"].includes(this.activeQuestion?.mode ?? "")) return;
+    if (this.paused || this.questionPhase() !== "buzzing" || !["friend_group", "private_choice", "closest", "sorting"].includes(this.activeQuestion?.mode ?? "")) return;
     this.checkpoint("avslørte private svar");
     this.stopClock();
     const q=this.activeQuestion!;
@@ -679,11 +681,12 @@ export class GameEngine {
     const target=q.mode === "closest" ? numericAnswer(q.answer) : null;
     const distances=new Map(entrants.map(t=>[t.id,target === null ? Infinity : Math.abs(numericAnswer(this.friendAnswers[t.id])!-target)]));
     const best=Math.min(...distances.values());
-    const correct=entrants.filter(t=>q.mode === "closest" ? Math.abs(distances.get(t.id)!-best) <= Number.EPSILON*4*Math.max(1,best) : this.friendAnswers[t.id] === q.answer);
+    const correct=entrants.filter(t=>q.mode === "closest" ? Math.abs(distances.get(t.id)!-best) <= Number.EPSILON*4*Math.max(1,best) : q.mode === "sorting" ? this.friendAnswers[t.id] === sortingOrder(q.answer) : this.friendAnswers[t.id] === q.answer);
     for(const team of entrants)this.judgeAttempt(team.id,correct.includes(team));
     this.completeStats();
     if(correct.length)this.announce("correct",correct.map(t=>t.id),q.mode === "closest" ? "Nærmest!" : "Riktig!",this.phase === "playoff" ? 1 : questionPoints(q));
-    this.completedAnswers=entrants.map(t=>({teamId:t.id,answer:this.friendAnswers[t.id],correct:correct.includes(t),...(q.mode === "closest" ? {distance:distances.get(t.id)} : {})}));
+    const resultTeams=q.mode === "sorting" ? this.teams.filter(t=>this.eligible(t)) : entrants;
+    this.completedAnswers=resultTeams.map(t=>({teamId:t.id,answer:q.mode === "sorting" ? this.friendAnswers[t.id]?.split("").join(" → ") ?? "Ikke svart" : this.friendAnswers[t.id],correct:correct.includes(t),...(q.mode === "closest" ? {distance:distances.get(t.id)} : {})}));
     if(this.phase === "playoff") {
       for(const team of correct)this.award(team,1);
       this.resolvePlayoffQuestion();this.revealQuestion();return;

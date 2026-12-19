@@ -11,9 +11,9 @@
       "acceptedAlternatives": [
         "Kilobyte (kB) → Megabyte (MB) → Gigabyte (GB) → Terabyte (TB)"
       ],
-      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
-      "mode": "buzzer",
+      "mode": "sorting",
       "format": "sorting",
       "selection": "PICK",
       "readiness": "ready",
@@ -21,7 +21,13 @@
       "sourceUrl": "https://www.nist.gov/pml/owm/metric-si-prefixes",
       "assetBrief": "",
       "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
-      "originalFormat": "Sortering"
+      "originalFormat": "Sortering",
+      "choices": [
+        "Megabyte (MB)",
+        "Terabyte (TB)",
+        "Kilobyte (kB)",
+        "Gigabyte (GB)"
+      ]
     },
     {
       "id": "SORT-001-02",
@@ -33,9 +39,9 @@
       "acceptedAlternatives": [
         "Egg → Larve → Puppe → Voksen sommerfugl"
       ],
-      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
-      "mode": "buzzer",
+      "mode": "sorting",
       "format": "sorting",
       "selection": "PICK",
       "readiness": "ready",
@@ -43,7 +49,13 @@
       "sourceUrl": "https://www.amnh.org/explore/news-blogs/life-cycle-butterfly/(tag)/4959",
       "assetBrief": "",
       "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
-      "originalFormat": "Sortering"
+      "originalFormat": "Sortering",
+      "choices": [
+        "Voksen sommerfugl",
+        "Egg",
+        "Puppe",
+        "Larve"
+      ]
     },
     {
       "id": "SORT-001-03",
@@ -55,9 +67,9 @@
       "acceptedAlternatives": [
         "NES / Famicom → Nintendo 64 → Wii → Nintendo Switch"
       ],
-      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
-      "mode": "buzzer",
+      "mode": "sorting",
       "format": "sorting",
       "selection": "PICK",
       "readiness": "ready",
@@ -65,7 +77,13 @@
       "sourceUrl": "https://www.nintendo.co.jp/corporate/en/history/index.html",
       "assetBrief": "",
       "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
-      "originalFormat": "Sortering"
+      "originalFormat": "Sortering",
+      "choices": [
+        "Wii",
+        "NES / Famicom",
+        "Nintendo 64",
+        "Nintendo Switch"
+      ]
     },
     {
       "id": "SORT-001-04",
@@ -77,9 +95,9 @@
       "acceptedAlternatives": [
         "Merkur → Jorda → Jupiter → Neptun"
       ],
-      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
-      "mode": "buzzer",
+      "mode": "sorting",
       "format": "sorting",
       "selection": "PICK",
       "readiness": "ready",
@@ -87,7 +105,13 @@
       "sourceUrl": "https://science.nasa.gov/solar-system/planets/",
       "assetBrief": "",
       "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
-      "originalFormat": "Sortering"
+      "originalFormat": "Sortering",
+      "choices": [
+        "Jorda",
+        "Merkur",
+        "Jupiter",
+        "Neptun"
+      ]
     },
     {
       "id": "SORT-001-05",
@@ -99,9 +123,9 @@
       "acceptedAlternatives": [
         "Toy Story → Monsters, Inc. → Oppdrag Nemo / Finding Nemo → WALL-E"
       ],
-      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
-      "mode": "buzzer",
+      "mode": "sorting",
       "format": "sorting",
       "selection": "PICK",
       "readiness": "ready",
@@ -109,7 +133,13 @@
       "sourceUrl": "https://www.pixar.com/feature-films/",
       "assetBrief": "",
       "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
-      "originalFormat": "Sortering"
+      "originalFormat": "Sortering",
+      "choices": [
+        "WALL-E",
+        "Oppdrag Nemo / Finding Nemo",
+        "Monsters, Inc.",
+        "Toy Story"
+      ]
     },
     {
       "id": "SORT-001-06",
@@ -121,9 +151,9 @@
       "acceptedAlternatives": [
         "Merkur → Mars → Venus → Jorda"
       ],
-      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
-      "mode": "buzzer",
+      "mode": "sorting",
       "format": "sorting",
       "selection": "PICK",
       "readiness": "ready",
@@ -131,7 +161,13 @@
       "sourceUrl": "https://science.nasa.gov/solar-system/planets/planet-sizes-and-locations-in-our-solar-system/",
       "assetBrief": "",
       "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
-      "originalFormat": "Sortering"
+      "originalFormat": "Sortering",
+      "choices": [
+        "Venus",
+        "Merkur",
+        "Jorda",
+        "Mars"
+      ]
     },
     {
       "id": "SORT-001-07",
@@ -143,9 +179,9 @@
       "acceptedAlternatives": [
         "Aluminium → Jern → Kobber → Bly"
       ],
-      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
-      "mode": "buzzer",
+      "mode": "sorting",
       "format": "sorting",
       "selection": "PICK",
       "readiness": "ready",
@@ -153,7 +189,13 @@
       "sourceUrl": "https://periodic-table.rsc.org/element/13/Aluminium",
       "assetBrief": "",
       "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller. Øvrige metallverdier: https://periodic-table.rsc.org/element/26/Iron ; https://periodic-table.rsc.org/element/29/copper ; https://periodic-table.rsc.org/element/82/lead",
-      "originalFormat": "Sortering"
+      "originalFormat": "Sortering",
+      "choices": [
+        "Bly",
+        "Aluminium",
+        "Jern",
+        "Kobber"
+      ]
     },
     {
       "id": "SORT-001-08",
@@ -165,9 +207,9 @@
       "acceptedAlternatives": [
         "Radiobølger → Mikrobølger → Synlig lys → Røntgenstråling"
       ],
-      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
-      "mode": "buzzer",
+      "mode": "sorting",
       "format": "sorting",
       "selection": "PICK",
       "readiness": "ready",
@@ -175,7 +217,13 @@
       "sourceUrl": "https://imagine.gsfc.nasa.gov/science/toolbox/emspectrum1.html",
       "assetBrief": "",
       "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
-      "originalFormat": "Sortering"
+      "originalFormat": "Sortering",
+      "choices": [
+        "Mikrobølger",
+        "Røntgenstråling",
+        "Synlig lys",
+        "Radiobølger"
+      ]
     },
     {
       "id": "SORT-001-09",
@@ -187,9 +235,9 @@
       "acceptedAlternatives": [
         "Donkey Kong (arkade) → Super Mario Bros. → The Legend of Zelda → Pokémon Red / Green"
       ],
-      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
-      "mode": "buzzer",
+      "mode": "sorting",
       "format": "sorting",
       "selection": "PICK",
       "readiness": "ready",
@@ -197,7 +245,13 @@
       "sourceUrl": "https://www.nintendo.co.jp/corporate/en/history/index.html",
       "assetBrief": "",
       "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller. Zelda/SMB: https://www.nintendo.com/en-gb/News/2016/November/Nintendo-Classic-Mini-NES-special-interview-Volume-4-The-Legend-of-Zelda-1160048.html ; Pokémon: https://press.pokemon.com/en-AU/THE-POKEMON-COMPANY-INTERNATIONAL-UNVEILS-PLANS-FOR-POKEMON-DAY-2022",
-      "originalFormat": "Sortering"
+      "originalFormat": "Sortering",
+      "choices": [
+        "The Legend of Zelda",
+        "Super Mario Bros.",
+        "Donkey Kong (arkade)",
+        "Pokémon Red / Green"
+      ]
     },
     {
       "id": "SORT-001-10",
@@ -209,9 +263,9 @@
       "acceptedAlternatives": [
         "Nitrogen → Oksygen → Etanol → Vann"
       ],
-      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
-      "mode": "buzzer",
+      "mode": "sorting",
       "format": "sorting",
       "selection": "PICK",
       "readiness": "ready",
@@ -219,7 +273,13 @@
       "sourceUrl": "https://webbook.nist.gov/cgi/cbook.cgi?ID=C7727379&Mask=4",
       "assetBrief": "",
       "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller. Øvrige stoffer, NIST: https://webbook.nist.gov/cgi/cbook.cgi?ID=C7782447&Mask=4 ; https://webbook.nist.gov/cgi/cbook.cgi?ID=C64175&Mask=4 ; https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&Mask=4",
-      "originalFormat": "Sortering"
+      "originalFormat": "Sortering",
+      "choices": [
+        "Oksygen",
+        "Etanol",
+        "Nitrogen",
+        "Vann"
+      ]
     }
   ]
 }

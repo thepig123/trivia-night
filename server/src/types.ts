@@ -44,7 +44,7 @@ export interface Question {
   revealMedia?: { type: "image" | "audio"; url: string };
   status: QuestionStatus;
   lastUsedSession?: string;
-  mode?: "buzzer" | "friend_group" | "private_choice" | "closest";
+  mode?: "buzzer" | "friend_group" | "private_choice" | "closest" | "sorting";
   choices?: string[];
   progressiveImage?: boolean;
 }
@@ -246,7 +246,7 @@ export interface PublicGameState {
     tier: Tier;
     points: number;
     prompt: string;
-    mode?: "buzzer" | "friend_group" | "private_choice" | "closest";
+    mode?: "buzzer" | "friend_group" | "private_choice" | "closest" | "sorting";
     choices?: string[];
     progressiveImage?: boolean;
     media?: Question["media"];
@@ -329,4 +329,19 @@ export function numericAnswer(value: string): number | null {
   if (!/^[+-]?\d+(?:[.,]\d+)?$/.test(text)) return null;
   const number=Number(text.replace(",", "."));
   return Number.isFinite(number) && Math.abs(number)<=1e15 ? number : null;
+}
+
+/** Canonical sorting answer, accepting letter sequences with arrows in the host answer. */
+export function sortingOrder(value: string): string | null {
+  const order=value.split(/\r?\n/,1)[0].trim().toUpperCase().replace(/[\s→–—,>-]/g, "");
+  return /^[A-D]{4}$/.test(order) && new Set(order).size===4 ? order : null;
+}
+export function sortingChoices(prompt: string): string[] {
+  const lines=prompt.split(/\r?\n/),items: string[]=[];
+  for(const letter of ["A","B","C","D"]) {
+    const matches=lines.filter(line=>line.startsWith(`${letter}. `));
+    if(matches.length!==1 || !matches[0].slice(3).trim())return [];
+    items.push(matches[0].slice(3).trim());
+  }
+  return new Set(items).size===4 ? items : [];
 }

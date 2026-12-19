@@ -128,3 +128,17 @@ test("host alone has clickable legal paths, disabled during pause and disconnect
   game.pause();assert.doesNotMatch(host(),/choose route/);
   game.resume();assert.match(host(),/choose route/);
 });
+
+import SortingAnswerPanel,{appendSortingItem} from "./src/components/SortingAnswerPanel.js";
+test("sorting phones show tap ordering, undo/reset, a complete-order submit and no buzzer",()=>{
+  const pool=questions.map(q=>({...q,mode:"sorting" as const,prompt:"Sorter minst først.\n\nA. A-item\nB. B-item\nC. C-item\nD. D-item",choices:["A-item","B-item","C-item","D-item"],answer:"B → D → A → C\nExplanation"}));
+  const game=new GameEngine("ORDER",pool);const team=game.addTeam("Alpha");game.activateCurrentNode();game.startReading();game.openBuzzers();
+  const html=render(game,team.id);assert.match(html,/Sorter rekkefølgen/);assert.match(html,/Angre siste/);assert.match(html,/Nullstill/);assert.match(html,/Lever rekkefølgen/);assert.match(html,/30 sekunder igjen/);assert.doesNotMatch(html,/buzzer-wrap/);
+  game.submitFriendAnswer(team.id,"BDAC");assert.match(render(game,team.id),/Svar levert og låst/);
+  for(const disabled of [false,true]){
+    const component=renderToStaticMarkup(createElement(SortingAnswerPanel,{items:pool[0].choices,prompt:pool[0].prompt,storageKey:"test",clock:game.toPublicState().questionClock,disabled,submitted:false,onSubmit:()=>{throw Error("SSR cannot submit");}}));
+    assert.match(component,/disabled="">Lever rekkefølgen/);
+  }
+  let order="";for(const letter of ["B","B","D","A","C","C"])order=appendSortingItem(order,letter);
+  assert.equal(order,"BDAC");assert.equal(appendSortingItem("","E"),"");
+});
