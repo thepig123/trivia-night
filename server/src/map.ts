@@ -79,7 +79,7 @@ function connectRows(nodes: MapNode[], fromStep: number, toStep: number) {
         ? new Set([0, 1, 2])
       : isCommittedRow
         ? new Set([node.slot])
-        : new Set([node.slot, node.slot === 2 ? 1 : node.slot + 1]);
+        : new Set([node.slot - 1, node.slot, node.slot + 1].filter(slot => slot >= 0 && slot <= 2));
     node.nextNodeIds = to.filter((candidate) => targets.has(candidate.slot)).map((candidate) => candidate.id);
   }
 }
@@ -96,6 +96,19 @@ function unlockNext(map: RouteMap, pool: Question[] = []): RouteMap {
 export function generateRouteMap(pool?: Question[]): RouteMap {
   const start: MapNode = { id: "START", step: 0, slot: 1, tier: null, category: null, status: "selected", questionId: null, nextNodeIds: [] };
   return unlockNext(appendRows({ steps: 0, nodes: [start], selectedPath: ["START"], currentStep: 0, stepsWithoutGuttaOffer: 0 }, LOOKAHEAD_ROWS, pool), pool);
+}
+/** Regenerate previews only; the route actually played is immutable. */
+export function regenerateRemainingMap(map: RouteMap, pool: Question[]): RouteMap {
+  const nodes = map.nodes.filter(node => node.step <= map.currentStep).map(node => ({
+    ...node, nextNodeIds: node.step === map.currentStep ? [] : [...node.nextNodeIds]
+  }));
+  const next = appendRows({ ...map, nodes, steps: map.currentStep, stepsWithoutGuttaOffer: stepsWithoutGuttaOffer(map) }, map.currentStep + LOOKAHEAD_ROWS, pool);
+  // A manual reroll should offer a genuine choice (except at the opening).
+  const current = currentNode(next);
+  if (current && current.step > 0) current.nextNodeIds = next.nodes.filter(node =>
+    node.step === current.step + 1 && Math.abs(node.slot - current.slot) <= 1
+  ).map(node => node.id);
+  return unlockNext(next, pool);
 }
 export function legalNextNodeIds(map: RouteMap): string[] {
   return (currentNode(map)?.nextNodeIds ?? []).filter((id) => map.nodes.some((node) => node.id === id && node.status === "available"));

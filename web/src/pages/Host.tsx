@@ -14,7 +14,7 @@ import { TierLegend } from "../components/RouteMap";
 export default function Host() {
   const practiceView=new URLSearchParams(window.location.search).get("practice")==="1";
   const [practiceCount,setPracticeCount]=useState<1|2>(2);
-  const { connected, hostState, roomCode, send, lastError, testControllers, events } = useGameSocket("host");
+  const { connected, hostState, roomCode, send, lastError, testControllers, events, teamLink } = useGameSocket("host");
   const pendingController=useRef<Window|null>(null);
   useEffect(()=>{
     if(testControllers.length && pendingController.current){pendingController.current.location.replace(testControllerUrl(testControllers,window.location.origin,practiceView));pendingController.current=null;}
@@ -65,10 +65,13 @@ export default function Host() {
     );
   }
 
-  return <AdminPanel state={hostState} roomCode={roomCode!} send={send} connected={connected} lastError={lastError} testControllers={testControllers} />;
+  return <AdminPanel state={hostState} roomCode={roomCode!} send={send} connected={connected} lastError={lastError} testControllers={testControllers} teamLink={teamLink}/>;
 }
 
-function AdminPanel({ state, roomCode, send, connected, lastError, testControllers }: any) {
+function AdminPanel({ state, roomCode, send, connected, lastError, testControllers, teamLink }: any) {
+  const [dismissedLink,setDismissedLink]=useState<any>(null);
+  const link=teamLink?.roomCode===roomCode&&teamLink!==dismissedLink
+    ? `${window.location.origin}/join?room=${roomCode}#reconnect=${encodeURIComponent(JSON.stringify(teamLink))}` : null;
   const rc = (type: string, extra: object = {}) => send({ type, roomCode, ...extra });
 
   return (
@@ -100,9 +103,14 @@ function AdminPanel({ state, roomCode, send, connected, lastError, testControlle
                   +
                 </button>
               </span>
-              {state.phase === "lobby" && <><StartingScoreControl team={t} disabled={!connected} onSave={score=>rc("host:set_starting_score",{teamId:t.id,score})}/><TeamLobbyControls team={t} disabled={!connected} send={send} roomCode={roomCode}/></>}
+              {state.phase === "lobby" && <StartingScoreControl team={t} disabled={!connected} onSave={score=>rc("host:set_starting_score",{teamId:t.id,score})}/>}
+              {!state.practice && <button className="btn ghost" disabled={!connected} onClick={()=>{setDismissedLink(null);rc("host:team_link",{teamId:t.id});}}>Laglenke · koble til igjen</button>}
+              {state.canManageTeams && <TeamLobbyControls team={t} disabled={!connected} canRemove={state.phase==="lobby" || (state.teams.length>2&&!t.qualifiedForFinal)} send={send} roomCode={roomCode}/>}
             </div>
           ))}
+          {state.canManageTeams && state.teams.length<5 && <AddTeamForm connected={connected} onAdd={(name,players)=>rc("host:add_team",{name,players})}/>}
+          {!state.practice && state.phase!=="lobby" && !state.canManageTeams && !state.finalState && !state.playoffState && <small>Sett på pause ved neste rutevalg for å legge til eller fjerne lag.</small>}
+          {link && <div className="card"><b>Laglenke: {teamLink.teamName}</b><p>Send kun til dette laget. Lenken beholder poeng og lag-ID.</p><input aria-label="Privat laglenke" readOnly value={link} onFocus={e=>e.target.select()}/><button className="btn teal" onClick={()=>navigator.clipboard?.writeText(link).catch(()=>{})}>Kopier lenke</button><button className="btn ghost" onClick={()=>setDismissedLink(teamLink)}>Lukk</button></div>}
         </div>
 
         <div className="card">
@@ -117,6 +125,7 @@ function AdminPanel({ state, roomCode, send, connected, lastError, testControlle
         </div>
 
         <TierLegend />
+        {!state.practice && ["lobby","route_choice"].includes(state.phase) && <button className="btn ghost" disabled={!connected} onClick={()=>rc("host:regenerate_map")}>Generer resten av kartet på nytt</button>}
 
         {!state.practice&&<div className="target-control">
           <span>Poengmål for finale</span><strong>{state.targetScore.toLocaleString()}</strong>
@@ -185,11 +194,17 @@ function AdminPanel({ state, roomCode, send, connected, lastError, testControlle
   );
 }
 
-function TeamLobbyControls({team,disabled,send,roomCode}:any) {
+function AddTeamForm({connected,onAdd}:{connected:boolean;onAdd:(name:string,players:string[])=>void}) {
+  const [open,setOpen]=useState(false),[name,setName]=useState(""),[one,setOne]=useState(""),[two,setTwo]=useState("");
+  if(!open)return <button className="btn teal" disabled={!connected} onClick={()=>setOpen(true)}>Legg til lag</button>;
+  return <form onSubmit={e=>{e.preventDefault();if(name.trim()&&one.trim()&&two.trim()){onAdd(name.trim(),[one.trim(),two.trim()]);setName("");setOne("");setTwo("");setOpen(false);}}}><label className="field">Lagnavn<input required maxLength={24} value={name} onChange={e=>setName(e.target.value)}/></label><label className="field">Spiller 1<input required maxLength={24} value={one} onChange={e=>setOne(e.target.value)}/></label><label className="field">Spiller 2<input required maxLength={24} value={two} onChange={e=>setTwo(e.target.value)}/></label><button className="btn teal" disabled={!connected}>Opprett lag og laglenke</button><button className="btn ghost" type="button" onClick={()=>setOpen(false)}>Avbryt</button></form>;
+}
+
+function TeamLobbyControls({team,disabled,canRemove,send,roomCode}:any) {
   const [editing,setEditing]=useState(false);
   const [name,setName]=useState(team.name);
   const [players,setPlayers]=useState<string[]>(team.players);
-  return <div style={{flexBasis:"100%",display:"flex",gap:6,flexWrap:"wrap"}}>{editing?<><label>Lagnavn<input maxLength={24} value={name} onChange={e=>setName(e.target.value)}/></label>{[0,1].map(index=><label key={index}>Spiller {index+1}<input maxLength={24} value={players[index]??""} onChange={e=>setPlayers(values=>[0,1].map(i=>i===index?e.target.value:values[i]))}/></label>)}<button disabled={disabled||!name.trim()||players.length!==2||players.some(p=>!p.trim())} onClick={()=>{send({type:"host:update_team",roomCode,teamId:team.id,name:name.trim(),players:players.map(p=>p.trim())});setEditing(false);}}>Lagre</button><button onClick={()=>setEditing(false)}>Avbryt</button></>:<><button disabled={disabled} onClick={()=>{setName(team.name);setPlayers(team.players);setEditing(true);}}>Rediger lag</button><button disabled={disabled} onClick={()=>send({type:"host:remove_team",roomCode,teamId:team.id})}>Fjern fra lobbyen</button></>}</div>;
+  return <div style={{flexBasis:"100%",display:"flex",gap:6,flexWrap:"wrap"}}>{editing?<><label>Lagnavn<input maxLength={24} value={name} onChange={e=>setName(e.target.value)}/></label>{[0,1].map(index=><label key={index}>Spiller {index+1}<input maxLength={24} value={players[index]??""} onChange={e=>setPlayers(values=>[0,1].map(i=>i===index?e.target.value:values[i]))}/></label>)}<button disabled={disabled||!name.trim()||players.length!==2||players.some(p=>!p.trim())} onClick={()=>{send({type:"host:update_team",roomCode,teamId:team.id,name:name.trim(),players:players.map(p=>p.trim())});setEditing(false);}}>Lagre</button><button onClick={()=>setEditing(false)}>Avbryt</button></>:<><button disabled={disabled} onClick={()=>{setName(team.name);setPlayers(team.players);setEditing(true);}}>Rediger lag</button><button disabled={disabled||!canRemove} onClick={()=>{if(window.confirm(`Fjerne ${team.name} og lagets poeng? Dette kan ikke angres.`))send({type:"host:remove_team",roomCode,teamId:team.id});}}>Fjern lag</button></>}</div>;
 }
 
 function QualificationPanel({state,roomCode,send}: any) {

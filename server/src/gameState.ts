@@ -16,7 +16,7 @@ import type {
   QuestionClock,
 } from "./types.js";
 import { questionPoints, isGutta, isMovieGuess, numericAnswer, isFinalQuestion, sortingOrder } from "./types.js";
-import { generateRouteMap, legalNextNodeIds, chooseRoute, markNodeCompleted, refreshRouteOptions } from "./map.js";
+import { generateRouteMap, legalNextNodeIds, chooseRoute, markNodeCompleted, refreshRouteOptions, regenerateRemainingMap } from "./map.js";
 import { summarizeStats } from "./statistics.js";
 import { TEAM_COLORS } from "./palette.js";
 import questionsData from "./data/questions.json" with { type: "json" };
@@ -34,6 +34,49 @@ export class GameEngine {
   startedAt: number | null = null;
   lobby: LobbySettings = {title:"quiz med gutta",joinUrl:"",musicUrl:""};
   private questionHistory: QuestionRecord[] = [];
+  private consumedIds: string[] = [];
+
+  /** Questions offered in this room, including skipped/replaced and undone clues.
+      Ignore future reserved playoff/final questions that haven't been offered. */
+  consumedQuestionIds(): string[] {
+    const future = new Set([this.playoffState, this.finalState].flatMap(round =>
+      round ? round.questionIds.slice(round.currentIndex + 1) : []));
+    const ids = new Set(this.consumedIds);
+    for (const record of this.questionHistory) ids.add(record.questionId);
+    for (const q of this.questionPool) if (q.status === "used" && !future.has(q.id)) ids.add(q.id);
+    if (this.activeQuestion) ids.add(this.activeQuestion.id);
+    for (const node of this.map.nodes) if (node.questionId) ids.add(node.questionId);
+    if (this.guttaBonus) for (const id of this.guttaBonus.questionIds.slice(0, this.guttaBonus.currentIndex + 1)) ids.add(id);
+    return [...ids];
+  }
+
+  /** Only remove not-yet-drawn questions from a newer saved room's pool. */
+  excludePreviouslyUsed(ids: Set<string>) {
+    if (this.playoffState || this.finalState || !ids.size) return;
+    const excluded = new Set(this.questionPool.filter(q => q.status === "unused" && ids.has(q.id)).map(q => q.id));
+    this.questionPool = this.questionPool.filter(q => !excluded.has(q.id));
+    this.afterGameQuestions = this.afterGameQuestions.filter(q => !ids.has(q.id));
+    for (const key of ["reservedFinalQuestionIds", "reservedPlayoffQuestionIds", "reservedDuelQuestionIds", "curatedFinalQuestionIds"] as const)
+      this[key] = this[key].filter(id => !excluded.has(id));
+    if (excluded.size) {
+      // Older undo snapshots contain the unfiltered question pool.
+      this.undoHistory = [];
+      this.map = refreshRouteOptions(this.map, this.routePool());
+      this.log(`Fjernet ${excluded.size} allerede brukte spørsmål fra tidligere rom.`);
+    }
+  }
+
+  regenerateMap(): boolean {
+    if (this.practice || !["lobby", "route_choice"].includes(this.phase)) return false;
+    this.checkpoint("genererte nytt kart");
+    this.map = regenerateRemainingMap(this.map, this.routePool());
+    this.log("Verten genererte resten av kartet på nytt.");
+    return true;
+  }
+
+  canManageTeams(): boolean {
+    return !this.practice && (this.phase === "lobby" || (this.paused && this.phase === "route_choice" && !this.playoffState && !this.finalState));
+  }
   private buzzElapsedMs = 0;
   private buzzWindowStartedAt: number | null = null;
   endScreen: "winner" | "statistics" = "winner";
@@ -183,11 +226,13 @@ export class GameEngine {
   }
   undo() {
     const previous=this.undoHistory.pop();if(!previous)return;
+    const consumedIds=this.consumedQuestionIds();
     const history=this.undoHistory;
     const presence=new Map(this.teams.map(t=>[t.id,t.connected]));
     const photos=new Map(this.teams.map(t=>[t.id,t.photoDataUrl]));
     Object.assign(this,previous.state);
     this.undoHistory=history;
+    this.consumedIds=consumedIds;
     this.feedback=null;
     this.clampScores();
     for(const team of this.teams){team.connected=presence.get(team.id)??false;team.photoDataUrl=photos.get(team.id);}
@@ -293,7 +338,7 @@ export class GameEngine {
   // ---------- Teams ----------
 
   addTeam(name: string): Team {
-    const color = TEAM_COLORS[this.teams.length % TEAM_COLORS.length];
+    const color = TEAM_COLORS.find(color=>!this.teams.some(team=>team.color===color)) ?? TEAM_COLORS[this.teams.length % TEAM_COLORS.length];
     const team: Team = {
       id: nanoid(8),
       name: name.trim().slice(0, 24) || `Lag ${this.teams.length + 1}`,
@@ -314,13 +359,21 @@ export class GameEngine {
     // hook for room creation so older servers/clients can upgrade cleanly.
   }
 
-  removeTeam(teamId: string) {
-    if (this.phase !== "lobby") return;
-    this.teams = this.teams.filter((team) => team.id !== teamId);
+  removeTeam(teamId: string): boolean {
+    const team = this.teams.find(t=>t.id===teamId);
+    if (!this.canManageTeams() || !team || (this.phase !== "lobby" && (this.teams.length <= 2 || team.qualifiedForFinal))) return false;
+    this.teams = this.teams.filter(t=>t.id !== teamId);
+    this.buzzOrder = this.buzzOrder.filter(b=>b.teamId!==teamId);
+    this.lockedOutTeamIds = this.lockedOutTeamIds.filter(id=>id!==teamId);
+    delete this.friendAnswers[teamId];
+    if (this.controllingTeamId===teamId) this.controllingTeamId=null;
+    this.undoHistory=[]; // a game-action undo must not resurrect revoked team sessions
+    this.log(`${team.name} ble fjernet av verten.`);
+    return true;
   }
 
   updateTeam(teamId: string, name: string, players: string[]) {
-    if (this.phase !== "lobby") return;
+    if (!this.canManageTeams()) return;
     const team = this.teams.find((candidate) => candidate.id === teamId);
     if (!team) return;
     team.name = name.trim().slice(0, 24) || team.name;
@@ -335,12 +388,13 @@ export class GameEngine {
     return team;
   }
 
-  registerTeam(name: string, players: string[], photoDataUrl?: string): Team | null {
-    if (this.phase !== "lobby" || this.teams.length >= 5) return null;
+  registerTeam(name: string, players: string[], photoDataUrl?: string, hostAdded = false): Team | null {
+    if ((hostAdded ? !this.canManageTeams() : this.phase !== "lobby") || this.teams.length >= 5) return null;
     const cleanPlayers = players.slice(0, 2).map((player) => player.trim().slice(0, 24));
     if (cleanPlayers.length !== 2 || !name.trim() || cleanPlayers.some((player) => !player)) return null;
     const team = this.addTeam(name);
     team.players = cleanPlayers;
+    if (hostAdded) { team.connected=false; this.undoHistory=[]; }
     if (photoDataUrl?.startsWith("data:image/") && photoDataUrl.length <= 450_000) team.photoDataUrl = photoDataUrl;
     return team;
   }
@@ -1016,6 +1070,7 @@ export class GameEngine {
       canDismissQuestionCard: this.revealedQuestion !== null,
       canUndo: this.undoHistory.length > 0,
       undoLabel: this.undoHistory.at(-1)?.label ?? null,
+      canManageTeams: this.canManageTeams(),
       canReplaceQuestion: !this.practice && !!this.activeQuestion && (this.phase === "final" ? this.finalPool() : this.phase === "playoff" ? this.playoffPool() : this.routePool()).some(q=>q.status==="unused"),
       finalCandidateIds: this.finalCandidateIds,
       legalNextNodeIds: this.phase === "route_choice" ? legalNextNodeIds(this.map) : [],

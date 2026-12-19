@@ -872,3 +872,39 @@ test("exhausted race waits for oral questions, validates manual markers and decl
   for(let i=0;i<5;i++)game.adjustScore(a.id,1);
   assert.equal(game.phase,"ended");assert.deepEqual(game.finalState!.winnerIds,[a.id]);
 });
+
+test("new and regenerated maps permit a left turn and preserve completed route and scores",()=>{
+  const game=new GameEngine("REROL");
+  const a=game.addTeam("A"),b=game.addTeam("B");
+  game.activateCurrentNode();game.startReading();game.openBuzzers();game.registerBuzz(a.id);game.markCorrect(a.id);
+  const path=[...game.map.selectedPath],score=a.score, used=game.consumedQuestionIds();
+  game.pause();
+  assert.ok(game.regenerateMap());
+  assert.deepEqual(game.map.selectedPath,path);assert.equal(a.score,score);
+  assert.deepEqual(game.consumedQuestionIds(),used);
+  assert.ok(game.map.nodes.some(n=>n.step===game.map.currentStep+1&&n.slot===0&&n.status==="available"));
+  for(const n of game.map.nodes.filter(n=>n.slot===1&&n.step>game.map.currentStep&&n.step<game.map.steps&&(n.step+1)%4!==3))
+    assert.ok(game.map.nodes.some(target=>target.slot===0&&n.nextNodeIds.includes(target.id)));
+  assert.equal(b.score,0);
+});
+
+test("paused route roster changes preserve other teams and forbid deleting a finalist or dropping below two",()=>{
+  const game=new GameEngine("ROSTR"),a=game.addTeam("A"),b=game.addTeam("B"),c=game.addTeam("C");
+  game.activateCurrentNode();game.startReading();game.openBuzzers();game.registerBuzz(a.id);game.markCorrect(a.id);
+  const score=a.score,path=[...game.map.selectedPath];assert.equal(game.removeTeam(c.id),false);
+  game.pause();assert.equal(game.removeTeam(c.id),true);assert.equal(game.removeTeam(b.id),false);
+  const d=game.registerTeam("D",["D1","D2"],undefined,true)!;assert.ok(d);assert.equal(d.connected,false);
+  a.qualifiedForFinal=true;assert.equal(game.removeTeam(a.id),false);
+  assert.equal(a.score,score);assert.deepEqual(game.map.selectedPath,path);assert.equal(game.toHostState().canUndo,false);
+  assert.equal(game.registerTeam("uninvited",["P1","P2"]),null);
+  const restored=BaseGameEngine.restore(game.exportState());assert.equal(restored.teams.length,3);assert.equal(restored.teams[0].score,score);
+});
+
+test("consumed IDs include skipped, replaced and undone clues and exclude old used questions from newer rooms",()=>{
+  const old=new GameEngine("OLDER");old.activateCurrentNode();const first=old.activeQuestion!.id;
+  assert.ok(old.replaceQuestion());const second=old.activeQuestion!.id;old.undo();
+  assert.ok(old.consumedQuestionIds().includes(first));assert.ok(old.consumedQuestionIds().includes(second));
+  const fresh=new GameEngine("FRESH");fresh.excludePreviouslyUsed(new Set(old.consumedQuestionIds()));
+  assert.ok(!fresh.questionPool.some(q=>q.id===first||q.id===second));
+  assert.ok(!BaseGameEngine.restore(fresh.exportState()).questionPool.some(q=>q.id===first||q.id===second));
+});

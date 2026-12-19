@@ -7,6 +7,7 @@ import PlayoffSummary from "./PlayoffSummary";
 import SortingAnswerPanel from "./SortingAnswerPanel";
 import NumericAnswerPanel from "./NumericAnswerPanel";
 import ScreenControls from "./ScreenControls";
+import { sessionKeys } from "../lib/sessionKeys";
 
 export default function TeamController({ roomCode, teamId, publicState, send, connected, lastError, testControllers }: any) {
   const me = publicState?.teams.find((t: any) => t.id === teamId);
@@ -23,7 +24,14 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
   const friendSubmitted = publicState?.friendAnswersSubmitted?.includes(teamId);
   const qualified = me?.qualifiedForFinal && !inFinal;
 
-  if(publicState && !me) return <div className="screen"><h2>Laget er fjernet fra lobbyen</h2><p>Du kan melde deg på igjen før spillet starter.</p><button className="btn teal" onClick={()=>{sessionStorage.removeItem("trivia-team-session");window.location.reload();}}>Til påmelding</button></div>;
+  function switchRoom() {
+    const keys=sessionKeys(new URLSearchParams(window.location.search).get("practice")==="1");
+    for(const storage of [sessionStorage,localStorage]){
+      storage.removeItem(keys.team);storage.removeItem(`${keys.team}:${roomCode}`);storage.removeItem(keys.controllers);
+    }
+    window.location.assign("/join");
+  }
+  if(publicState && !me) return <div className="screen"><h2>Laget er fjernet</h2><p>Be verten om en laglenke hvis spillet har startet.</p><button className="btn teal" onClick={switchRoom}>Til påmelding</button></div>;
 
   let buzzerClass = "buzzer";
   let buzzerLabel = "BUZZ";
@@ -63,6 +71,7 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
 
       {isFinalist && publicState.finalState.targetCorrect && <div className="phone-final-progress"><FinalMarkers score={publicState.finalState.scores[teamId]??0} target={publicState.finalState.targetCorrect}/><strong>{publicState.finalState.suddenDeath ? "Omspill – neste ledelse avgjør" : `${Math.max(0,publicState.finalState.targetCorrect-(publicState.finalState.scores[teamId]??0))} riktige igjen til seier`}</strong></div>}
       <ScreenControls/>
+      {!publicState?.practice&&!publicState?.isTestRoom && <button className="btn ghost" onClick={()=>{if(window.confirm("Bytte rom? Be verten om laglenke hvis du vil tilbake."))switchRoom();}}>Bytt rom</button>}
       {inPlayoff && <PlayoffSummary state={publicState}/>}
       {publicState?.practice&&publicState.phase==="ended"?<div className="qualified-card"><strong>KATEGORITESTEN ER FERDIG</strong><span>Hovedspillet er uendret.</span></div>:publicState?.phase === "ended" ? <div className="qualified-card"><strong>{publicState.finalState.winnerIds.includes(teamId) ? "🏆 GRATULERER!" : "SPILLET ER FERDIG"}</strong><span>{publicState.finalState.winnerIds.map((id:string)=>publicState.teams.find((t:any)=>t.id===id)?.name).join(" og ")} vant.</span></div> : inFinal && !isFinalist ? <div className="qualified-card"><strong>FINALE</strong><span>Følg finalen på TV.</span></div> : inPlayoff && !isContender && !qualified ? <div className="qualified-card"><strong>{publicState.playoffState?.safeTeamIds?.includes(teamId)?"KLAR FOR DUELLEN":"UTE AV KVALIFISERINGEN"}</strong><span>Følg kampen om andreplassen på TV.</span></div> : qualified ? <div className="qualified-card"><strong>FINALIST</strong><span>Finaleplassen er sikret. Følg kampen mellom de andre lagene.</span></div> : publicState?.activeQuestionPublic?.mode === "sorting" && phase === "buzzing" ? (
         <SortingAnswerPanel key={`${teamId}:${publicState.activeQuestionPublic.id}`} items={publicState.activeQuestionPublic.choices??[]} prompt={publicState.activeQuestionPublic.prompt} storageKey={`trivia-sort:${roomCode}:${teamId}:${publicState.activeQuestionPublic.id}`} clock={publicState.questionClock} disabled={!connected||publicState.paused} submitted={!!friendSubmitted} onSubmit={answer=>send({type:"team:submit_friend_answer",roomCode,teamId,answer})}/>

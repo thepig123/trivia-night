@@ -8,7 +8,7 @@ const fields: Record<string,string[]> = {
   "host:advance_image":[],
   "host:list_events":["adminKey"], "host:recover_event":["adminKey"],
   "host:dismiss_question_card":[], "host:undo":[], "host:replace_question":[],
-  "host:create_room":["adminKey","testMode?","eventMode?","practiceCount?"], "host:add_team":[], "host:remove_team":["teamId"], "host:update_team":["teamId","name","players"],
+  "host:create_room":["adminKey","testMode?","eventMode?","practiceCount?"], "host:add_team":["name?","players?"], "host:team_link":["teamId"], "host:regenerate_map":[], "host:remove_team":["teamId"], "host:update_team":["teamId","name","players"],
   "host:set_starting_score":["teamId","score"],
   "host:set_target":["targetScore"], "host:resume_room":["sessionToken"], "team:join":["teamName","players","photoDataUrl?"],
   "team:resume":["teamId","sessionToken"], "team:buzz":["teamId"],

@@ -219,6 +219,7 @@ export interface HostGameState {
   canDismissQuestionCard: boolean;
   canUndo: boolean;
   undoLabel: string | null;
+  canManageTeams: boolean;
   canReplaceQuestion: boolean;
   legalNextNodeIds: string[];
   finalCandidateIds: string[];
@@ -275,7 +276,9 @@ export type ClientMessage =
   | { type: "host:list_events"; adminKey: string }
   | { type: "host:recover_event"; adminKey: string; roomCode: string }
   | { type: "host:choose_route"; roomCode: string; nodeId: string }
-  | { type: "host:add_team"; roomCode: string }
+  | { type: "host:add_team"; roomCode: string; name?: string; players?: string[] }
+  | { type: "host:team_link"; roomCode: string; teamId: string }
+  | { type: "host:regenerate_map"; roomCode: string }
   | { type: "host:remove_team"; roomCode: string; teamId: string }
   | { type: "host:update_team"; roomCode: string; teamId: string; name: string; players: string[] }
   | { type: "host:set_target"; roomCode: string; targetScore: number }
@@ -318,6 +321,7 @@ export interface SavedEventSummary { roomCode: string; phase: GamePhase; teams: 
 
 export type ServerMessage =
   | { type: "host:events"; events: SavedEventSummary[] }
+  | { type: "host:team_link"; session: TestControllerSession }
   | { type: "room:created"; roomCode: string; sessionToken: string; testControllers?: TestControllerSession[] }
   | { type: "state:public"; state: PublicGameState }
   | { type: "state:host"; state: HostGameState }

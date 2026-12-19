@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -312,4 +312,49 @@ test("four sorting phones submit privately over WebSockets, reconnect and score 
     await rpc("host:reveal_friend_answers");const result=(await revealed).state;assert.equal(result.revealedQuestion.results.length,4);
     for(let i=0;i<4;i++)assert.equal(result.teams.find((t:any)=>t.id===credentials[i].teamId).score,i===0||i===2?points:0);
   }finally{for(const ws of sockets)ws.terminate();if(server)await stop(server.child);rmSync(directory,{recursive:true,force:true});}
+});
+
+test("event recovery backs up the saved room, excludes consumed clues and supports host-only recovery links", {timeout:20000},async()=>{
+  const directory=mkdtempSync(join(tmpdir(),"trivia-live-repair-"));let server:Awaited<ReturnType<typeof start>>|undefined;const sockets:WebSocket[]=[];
+  const headers={Authorization:"Bearer integration-test-key","Content-Type":"application/json"};
+  try {
+    server=await start(directory,false);
+    const bank=await(await fetch(server.base+"/api/bank",{headers})).json() as any;
+    bank.questions=Array.from({length:48},(_,i)=>({id:`LIVE${i}`,category:"Generelt",tier:i>=30?"T2":"T5",prompt:`Test ${i}`,answer:"A",acceptedAlternatives:[],status:"unused",format:"text",selection:"PICK",readiness:"ready",source:"test",sourceUrl:"",assetBrief:"",notes:"",originalFormat:""}));bank.packs[0].questionIds=bank.questions.map((q:any)=>q.id);
+    assert.equal((await fetch(server.base+"/api/bank",{headers,method:"PUT",body:JSON.stringify(bank)})).status,200);
+    const host=await connect(server.base);sockets.push(host);
+    const created=message(host,"room:created");let next=message(host,"state:host");
+    host.send(JSON.stringify({type:"host:create_room",adminKey:"integration-test-key",eventMode:true}));
+    const identity=await created;let state=(await next).state;const roomCode=state.roomCode;
+    const rpc=async(type:string,extra:object={})=>{const reply=message(host,"state:host");host.send(JSON.stringify({type,roomCode,...extra}));return(await reply).state;};
+    const teams:any[]=[];
+    for(let i=0;i<3;i++){const ws=await connect(server.base);sockets.push(ws);const joined=message(ws,"team:joined");const roster=message(host,"state:host",m=>m.state.teams.length===i+1);ws.send(JSON.stringify({type:"team:join",roomCode,teamName:`Lag ${i}`,players:["One","Two"]}));teams.push({ws,...await joined});await roster;}
+    state=await rpc("host:start_reading");const used=state.activeQuestion.id;
+    // Replace and skip so both question IDs count as consumed.
+    state=await rpc("host:replace_question");const second=state.activeQuestion.id;
+    state=await rpc("host:skip_question");assert.equal(state.phase,"route_choice");
+    state=await rpc("host:pause");assert.equal(state.canManageTeams,true);
+    const score=state.teams[0].score;const path=state.map.selectedPath;
+    const link=message(host,"host:team_link");state=await rpc("host:team_link",{teamId:teams[0].teamId});
+    assert.equal((await link).session.sessionToken,teams[0].sessionToken);
+    const denied=message(teams[1].ws,"error");teams[1].ws.send(JSON.stringify({type:"host:team_link",roomCode,teamId:teams[0].teamId}));assert.match((await denied).message,/vert/);
+    const removed=message(teams[2].ws,"error");state=await rpc("host:remove_team",{teamId:teams[2].teamId});assert.equal((await removed).code,"session_expired");assert.equal(state.teams.length,2);
+    const invited=message(host,"host:team_link");state=await rpc("host:add_team",{name:"Ny",players:["New","Team"]});const newSession=(await invited).session;
+    assert.equal(state.teams.length,3);assert.equal(state.teams[0].score,score);assert.deepEqual(state.map.selectedPath,path);
+    const newPhone=await connect(server.base);sockets.push(newPhone);const joined=message(newPhone,"team:joined");newPhone.send(JSON.stringify({type:"team:resume",roomCode,teamId:newSession.teamId,sessionToken:newSession.sessionToken}));assert.equal((await joined).teamId,newSession.teamId);
+    for(const ws of sockets)ws.terminate();await stop(server.child);server=undefined;
+    const original=readFileSync(join(directory,"rooms.json"),"utf8");
+    server=await start(directory,false);
+    const backups=readdirSync(join(directory,"backups"));assert.ok(backups.length);
+    assert.equal(readFileSync(join(directory,"backups",backups.at(-1)!,"rooms.json"),"utf8"),original);
+    const recovered=await connect(server.base);sockets.push(recovered);
+    next=message(recovered,"state:host");recovered.send(JSON.stringify({type:"host:resume_room",roomCode,sessionToken:identity.sessionToken}));state=(await next).state;
+    assert.equal(state.paused,true);assert.equal(state.teams.length,3);assert.deepEqual(state.map.selectedPath,path);
+    next=message(recovered,"state:host");recovered.send(JSON.stringify({type:"host:create_room",adminKey:"integration-test-key",eventMode:true}));state=(await next).state;
+    assert.equal(state.questionPoolTotal,bank.questions.length-2);
+    const disk=JSON.parse(readFileSync(join(directory,"rooms.json"),"utf8"));
+    const fresh=disk.rooms.find((r:any)=>r.state.roomCode===state.roomCode);
+    assert.ok(!fresh.state.questionPool.some((q:any)=>q.id===used||q.id===second));
+    assert.equal((await(await fetch(server.base+"/api/bank",{headers})).json() as any).questions.length,bank.questions.length);
+  } finally {for(const ws of sockets)ws.terminate();if(server)await stop(server.child);rmSync(directory,{recursive:true,force:true});}
 });

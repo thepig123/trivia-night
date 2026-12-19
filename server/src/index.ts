@@ -27,6 +27,14 @@ const hostSessionTokens = new Map<string, string>();
 const teamSessionTokens = new Map<string, Map<string, string>>();
 
 const roomStore = new RoomStore();
+const backupFolder = roomStore.backupBeforeLoad();
+if (backupFolder) console.log(`Saved rooms and question-bank backup: ${backupFolder}`);
+const EVENT_WINDOW_MS = 18 * 60 * 60 * 1000;
+function previousEventQuestions(before: number, excludeRoom?: string): Set<string> {
+  return new Set([...rooms.values()].filter(game => game.eventMode && game.roomCode !== excludeRoom &&
+    game.startedAt !== null && game.startedAt <= before && game.startedAt >= before - EVENT_WINDOW_MS
+  ).flatMap(game => game.consumedQuestionIds()));
+}
 const resumeAllRooms = process.env.RESUME_ROOMS === "true";
 for (const saved of roomStore?.load() ?? []) {
   if (!resumeAllRooms && !saved.state.eventMode) continue;
@@ -34,6 +42,12 @@ for (const saved of roomStore?.load() ?? []) {
   rooms.set(game.roomCode,game);
   hostSessionTokens.set(game.roomCode,saved.hostToken);
   teamSessionTokens.set(game.roomCode,new Map(saved.teamTokens));
+}
+// Repair already-created replacement rooms, without changing their active clue
+// or scores. Old rooms stay recoverable; do not filter future rooms into them.
+for (const game of rooms.values()) if (game.eventMode) {
+  const before = game.startedAt ?? Date.now();
+  game.excludePreviouslyUsed(previousEventQuestions(before, game.roomCode));
 }
 function persistRooms() {
   roomStore?.save([...rooms].filter(([,game])=>!game.practice && (resumeAllRooms || game.eventMode)).map(([code,game])=>({state:game.exportState(),hostToken:hostSessionTokens.get(code)!,teamTokens:[...(teamSessionTokens.get(code) ?? new Map<string,string>())]})));
@@ -68,6 +82,7 @@ function requireHost(ws: WebSocket, info: ClientInfo, roomCode: string): GameEng
 function requireTeam(ws: WebSocket, info: ClientInfo, roomCode: string, teamId: string): GameEngine | null {
   const room = rooms.get(roomCode);
   if (!room) sendError(ws, `Fant ikke rom ${roomCode}.`);
+  else if (!room.teams.some(t=>t.id===teamId)) sendError(ws,"Laget er fjernet.","session_expired");
   else if (info.role !== "team" || info.roomCode !== roomCode || info.teamId !== teamId) {
     sendError(ws, "Krever tilgang som lag.");
   } else return room;
@@ -161,13 +176,14 @@ wss.on("connection", (ws, request) => {
           const code = makeRoomCode();
           const bank = bankStore.get();
           if(msg.practiceCount && (msg.eventMode || msg.testMode)) return sendError(ws,"Kategoritest må opprettes som et eget testrom.");
-          const pool = msg.practiceCount ? practiceQuestions(bank,msg.practiceCount) : playableQuestions(bank);
+          const excluded = msg.eventMode ? previousEventQuestions(Date.now()) : new Set<string>();
+          const pool = msg.practiceCount ? practiceQuestions(bank,msg.practiceCount) : playableQuestions(bank).filter(q=>!excluded.has(q.id));
           const pack=bank.packs.find(p=>p.id===bank.activePackId)!;
           const finalIds = msg.practiceCount ? [] : (pack.finalQuestionIds ?? []).filter(id=>pool.some(q=>q.id===id&&isFinalQuestion(q)));
           const playoffIds = msg.practiceCount ? [] : pack.playoffQuestionIds ?? [];
           if (!pool.length) return sendError(ws, "Kveldspakken har ingen klare, valgte spørsmål. Åpne spørsmålsbanken først.");
           if (pool.every(q=>finalIds.includes(q.id) || playoffIds.includes(q.id))) return sendError(ws,"Pakken trenger minst ett klart hovedspørsmål utenfor kvalifiserings- og finalepotten.");
-          const room = new GameEngine(code, pool, finalIds, playoffIds, msg.practiceCount ? [] : afterGameQuestions(bank));
+          const room = new GameEngine(code, pool, finalIds, playoffIds, msg.practiceCount ? [] : afterGameQuestions(bank).filter(q=>!excluded.has(q.id)));
           if(msg.eventMode && room.reservedFinalQuestionIds.length<5) return sendError(ws,"Finalen trenger minst fem klare T1/T2-spørsmål utenfor kvalifiseringspotten. Egne finalevalg er valgfrie.");
           if(msg.eventMode && pool.length-room.reservedFinalQuestionIds.length<9) return sendError(ws,"En spillkveld trenger fem kvalifiseringsspørsmål, tre duellspørsmål og minst ett hovedspørsmål utenfor finalepotten. Legg til flere klare spørsmål.");
           room.eventMode = !!msg.eventMode;
@@ -193,12 +209,44 @@ wss.on("connection", (ws, request) => {
         }
 
         case "host:add_team": {
-          const room = requireHost(ws, info, msg.roomCode); if (!room || room.phase !== "lobby" || room.teams.length >= 5) return;
-          room.addTeam(`Team ${room.teams.length + 1}`); room.teams.at(-1)!.connected = false; broadcast(msg.roomCode); break;
+          const room = requireHost(ws, info, msg.roomCode); if (!room) return;
+          // Older hosts sent no names in the lobby. Keep that protocol compatible.
+          const legacy = !msg.name && !msg.players && room.phase==="lobby" && room.teams.length<5;
+          const team = legacy ? room.addTeam(`Lag ${room.teams.length + 1}`) : msg.name && msg.players ? room.registerTeam(msg.name, msg.players, undefined, true) : null;
+          if (legacy && team) team.connected=false;
+          if (!team) return sendError(ws,"Legg til lag i lobbyen eller på pause mellom spørsmålene (maks fem lag).");
+          const sessionToken = nanoid(32);
+          teamSessionTokens.get(msg.roomCode)!.set(team.id, sessionToken);
+          send(ws,{type:"host:team_link",session:{roomCode:msg.roomCode,teamId:team.id,teamName:team.name,sessionToken}});
+          broadcast(msg.roomCode); break;
+        }
+        case "host:team_link": {
+          const room = requireHost(ws, info, msg.roomCode); if (!room) return;
+          const team = room.teams.find(t=>t.id===msg.teamId);
+          if (!team) return sendError(ws,"Fant ikke laget.");
+          let sessionToken = teamSessionTokens.get(msg.roomCode)?.get(team.id);
+          if (!sessionToken) {
+            sessionToken=nanoid(32);
+            teamSessionTokens.get(msg.roomCode)!.set(team.id,sessionToken);
+          }
+          // Private bearer link sent exclusively to the authenticated host.
+          send(ws,{type:"host:team_link",session:{roomCode:msg.roomCode,teamId:team.id,teamName:team.name,sessionToken}});
+          broadcast(msg.roomCode); break;
+        }
+        case "host:regenerate_map": {
+          const room = requireHost(ws, info, msg.roomCode); if (!room) return;
+          if (!room.regenerateMap()) return sendError(ws,"Vent til neste rutevalg før du genererer nytt kart.");
+          broadcast(msg.roomCode); break;
         }
         case "host:remove_team": {
           const room = requireHost(ws, info, msg.roomCode); if (!room) return;
-          room.removeTeam(msg.teamId); if (!room.teams.some(team => team.id === msg.teamId)) teamSessionTokens.get(msg.roomCode)?.delete(msg.teamId); broadcast(msg.roomCode); break;
+          if (!room.removeTeam(msg.teamId)) return sendError(ws,"Fjern lag i lobbyen eller på pause mellom spørsmålene. Minst to aktive lag må være igjen, og finalister kan ikke fjernes.");
+          teamSessionTokens.get(msg.roomCode)?.delete(msg.teamId);
+          for (const client of clients.values()) if(client.role==="team" && client.roomCode===msg.roomCode && client.teamId===msg.teamId) {
+            client.role=null; client.roomCode=null; client.teamId=null;
+            sendError(client.ws,"Laget er fjernet. Be verten om en ny laglenke.","session_expired");
+          }
+          broadcast(msg.roomCode); break;
         }
         case "host:update_team": {
           const room = requireHost(ws, info, msg.roomCode); if (!room) return;
@@ -235,7 +283,7 @@ wss.on("connection", (ws, request) => {
           const room = rooms.get(msg.roomCode);
           if (!room) return sendError(ws, `Fant ikke rom ${msg.roomCode}.`);
           const team = room.registerTeam(msg.teamName, msg.players, msg.photoDataUrl);
-          if (!team) return sendError(ws, "Skriv inn lagnavn og to spillernavn. Rommet støtter opptil fem lag.");
+          if (!team) return sendError(ws, "Rommet støtter opptil fem lag. Hvis spillet er startet, be verten om en laglenke.");
           const sessionToken = nanoid(32);
           teamSessionTokens.get(msg.roomCode)?.set(team.id, sessionToken);
           identify(info, "team", msg.roomCode, team.id);
@@ -250,7 +298,7 @@ wss.on("connection", (ws, request) => {
           if (teamSessionTokens.get(msg.roomCode)?.get(msg.teamId) !== msg.sessionToken) {
             return sendError(ws, "Ugyldig lagøkt. Bli med i et nytt rom.", "session_expired");
           }
-          if (!room.teams.some((team) => team.id === msg.teamId)) return sendError(ws, "Fant ikke laget.");
+          if (!room.teams.some((team) => team.id === msg.teamId)) return sendError(ws, "Fant ikke laget.", "session_expired");
           identify(info, "team", msg.roomCode, msg.teamId);
           send(ws, { type: "team:joined", teamId: msg.teamId, roomCode: msg.roomCode, sessionToken: msg.sessionToken });
           broadcast(msg.roomCode);
