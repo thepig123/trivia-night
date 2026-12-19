@@ -1,10 +1,10 @@
 import React, {useState} from "react";
 
 const teams = [
-  {players: ["Mathias", "Stian"], color: "#d8a94d"},
+  {players: ["Mathias", "Rune"], color: "#d8a94d"},
   {players: ["Jøran", "Patrick"], color: "#8dc9b1"},
   {players: ["Aleks", "Lasse"], color: "#bb9ed6"},
-  {players: ["Rune", "Gunleiv"], color: "#8fbedf"},
+  {players: ["Stian", "Gunleiv"], color: "#8fbedf"},
 ];
 
 export default function TeamReveal() {
