@@ -848,3 +848,5 @@ summary { cursor: pointer; padding: 8px 0; }
 .screen-controls .btn[aria-pressed="true"] { border-color: var(--teal); color: #c0f1df; background: #58bca312; }
 .screen-controls small { flex-basis: 100%; max-width: 420px; font-size: .875rem; }
 .tv-header .screen-controls small { position: absolute; top: 56px; z-index: 20; padding: 12px; border-radius: 8px; background: var(--bg-panel); color: var(--cream); }
+
+.tv-question p.sorting-prompt { white-space: pre-wrap; text-align: left; text-wrap: wrap; max-width: 52ch; font-size: clamp(1.35rem, 2.4vw, 2.6rem); line-height: 1.4; }

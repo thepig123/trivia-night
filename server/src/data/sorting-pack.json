@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "SORT-001-01",
+      "category": "Sortering",
+      "subcategory": "IT og lagring",
+      "tier": "T5",
+      "prompt": "Sorter lagringsenhetene fra minst til størst.\n\nA. Megabyte (MB)\nB. Terabyte (TB)\nC. Kilobyte (kB)\nD. Gigabyte (GB)",
+      "answer": "C → A → D → B\nKilobyte → megabyte → gigabyte → terabyte.",
+      "acceptedAlternatives": [
+        "Kilobyte (kB) → Megabyte (MB) → Gigabyte (GB) → Terabyte (TB)"
+      ],
+      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "sorting",
+      "selection": "PICK",
+      "readiness": "ready",
+      "source": "Kontrollert mot fagkilde / originalutgiver",
+      "sourceUrl": "https://www.nist.gov/pml/owm/metric-si-prefixes",
+      "assetBrief": "",
+      "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
+      "originalFormat": "Sortering"
+    },
+    {
+      "id": "SORT-001-02",
+      "category": "Sortering",
+      "subcategory": "Natur og livsløp",
+      "tier": "T5",
+      "prompt": "Sorter sommerfuglens livsstadier fra først til sist. Start med egget.\n\nA. Voksen sommerfugl\nB. Egg\nC. Puppe\nD. Larve",
+      "answer": "B → D → C → A\nEgg → larve → puppe → voksen sommerfugl.",
+      "acceptedAlternatives": [
+        "Egg → Larve → Puppe → Voksen sommerfugl"
+      ],
+      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "sorting",
+      "selection": "PICK",
+      "readiness": "ready",
+      "source": "Kontrollert mot fagkilde / originalutgiver",
+      "sourceUrl": "https://www.amnh.org/explore/news-blogs/life-cycle-butterfly/(tag)/4959",
+      "assetBrief": "",
+      "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
+      "originalFormat": "Sortering"
+    },
+    {
+      "id": "SORT-001-03",
+      "category": "Sortering",
+      "subcategory": "Gaming",
+      "tier": "T4",
+      "prompt": "Sorter Nintendo-konsollene fra eldst til nyest.\n\nA. Wii\nB. NES / Famicom\nC. Nintendo 64\nD. Nintendo Switch",
+      "answer": "B → C → A → D\nNES/Famicom (1983 i Japan; NES-navnet fra 1985) → Nintendo 64 (1996) → Wii (2006) → Switch (2017).",
+      "acceptedAlternatives": [
+        "NES / Famicom → Nintendo 64 → Wii → Nintendo Switch"
+      ],
+      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "sorting",
+      "selection": "PICK",
+      "readiness": "ready",
+      "source": "Kontrollert mot fagkilde / originalutgiver",
+      "sourceUrl": "https://www.nintendo.co.jp/corporate/en/history/index.html",
+      "assetBrief": "",
+      "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
+      "originalFormat": "Sortering"
+    },
+    {
+      "id": "SORT-001-04",
+      "category": "Sortering",
+      "subcategory": "Verdensrommet",
+      "tier": "T4",
+      "prompt": "Sorter planetene fra nærmest til lengst fra sola, etter banen deres.\n\nA. Jorda\nB. Merkur\nC. Jupiter\nD. Neptun",
+      "answer": "B → A → C → D\nMerkur → Jorda → Jupiter → Neptun. Det er rekkefølgen på planetbanene, ikke avstanden fra Jorda.",
+      "acceptedAlternatives": [
+        "Merkur → Jorda → Jupiter → Neptun"
+      ],
+      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "sorting",
+      "selection": "PICK",
+      "readiness": "ready",
+      "source": "Kontrollert mot fagkilde / originalutgiver",
+      "sourceUrl": "https://science.nasa.gov/solar-system/planets/",
+      "assetBrief": "",
+      "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
+      "originalFormat": "Sortering"
+    },
+    {
+      "id": "SORT-001-05",
+      "category": "Sortering",
+      "subcategory": "Film og oppvekst",
+      "tier": "T3",
+      "prompt": "Sorter Pixar-filmene etter første kinopremiere, eldst først.\n\nA. WALL-E\nB. Oppdrag Nemo / Finding Nemo\nC. Monsters, Inc.\nD. Toy Story",
+      "answer": "D → C → B → A\nToy Story (1995) → Monsters, Inc. (2001) → Oppdrag Nemo (2003) → WALL-E (2008).",
+      "acceptedAlternatives": [
+        "Toy Story → Monsters, Inc. → Oppdrag Nemo / Finding Nemo → WALL-E"
+      ],
+      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "sorting",
+      "selection": "PICK",
+      "readiness": "ready",
+      "source": "Kontrollert mot fagkilde / originalutgiver",
+      "sourceUrl": "https://www.pixar.com/feature-films/",
+      "assetBrief": "",
+      "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
+      "originalFormat": "Sortering"
+    },
+    {
+      "id": "SORT-001-06",
+      "category": "Sortering",
+      "subcategory": "Verdensrommet",
+      "tier": "T3",
+      "prompt": "Sorter planetene fra minst til størst diameter.\n\nA. Venus\nB. Merkur\nC. Jorda\nD. Mars",
+      "answer": "B → D → A → C\nMerkur (ca. 4 880 km) → Mars (6 792 km) → Venus (12 104 km) → Jorda (12 756 km). Diameter ved ekvator.",
+      "acceptedAlternatives": [
+        "Merkur → Mars → Venus → Jorda"
+      ],
+      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "sorting",
+      "selection": "PICK",
+      "readiness": "ready",
+      "source": "Kontrollert mot fagkilde / originalutgiver",
+      "sourceUrl": "https://science.nasa.gov/solar-system/planets/planet-sizes-and-locations-in-our-solar-system/",
+      "assetBrief": "",
+      "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
+      "originalFormat": "Sortering"
+    },
+    {
+      "id": "SORT-001-07",
+      "category": "Sortering",
+      "subcategory": "Materialer og industri",
+      "tier": "T2",
+      "prompt": "Fire like store, massive klosser av rene metaller ved romtemperatur: sorter fra lettest til tyngst.\n\nA. Bly\nB. Aluminium\nC. Jern\nD. Kobber",
+      "answer": "B → C → D → A\nAluminium (2,70 g/cm³) → jern (7,87) → kobber (8,96) → bly (11,3). Lik størrelse, altså samme volum.",
+      "acceptedAlternatives": [
+        "Aluminium → Jern → Kobber → Bly"
+      ],
+      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "sorting",
+      "selection": "PICK",
+      "readiness": "ready",
+      "source": "Kontrollert mot fagkilde / originalutgiver",
+      "sourceUrl": "https://periodic-table.rsc.org/element/13/Aluminium",
+      "assetBrief": "",
+      "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller. Øvrige metallverdier: https://periodic-table.rsc.org/element/26/Iron ; https://periodic-table.rsc.org/element/29/copper ; https://periodic-table.rsc.org/element/82/lead",
+      "originalFormat": "Sortering"
+    },
+    {
+      "id": "SORT-001-08",
+      "category": "Sortering",
+      "subcategory": "Teknologi og fysikk",
+      "tier": "T2",
+      "prompt": "Sorter strålingen fra lengst til kortest bølgelengde. Med radiobølger menes her bølger lengre enn mikrobølger.\n\nA. Mikrobølger\nB. Røntgenstråling\nC. Synlig lys\nD. Radiobølger",
+      "answer": "D → A → C → B\nRadiobølger → mikrobølger → synlig lys → røntgenstråling. Frekvensen og fotonenergien øker i denne rekkefølgen.",
+      "acceptedAlternatives": [
+        "Radiobølger → Mikrobølger → Synlig lys → Røntgenstråling"
+      ],
+      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "sorting",
+      "selection": "PICK",
+      "readiness": "ready",
+      "source": "Kontrollert mot fagkilde / originalutgiver",
+      "sourceUrl": "https://imagine.gsfc.nasa.gov/science/toolbox/emspectrum1.html",
+      "assetBrief": "",
+      "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller.",
+      "originalFormat": "Sortering"
+    },
+    {
+      "id": "SORT-001-09",
+      "category": "Sortering",
+      "subcategory": "Gaminghistorie",
+      "tier": "T1",
+      "prompt": "Sorter spillene etter aller første lansering noe sted i verden, eldst først. Originalspillene, ikke nyutgivelser.\n\nA. The Legend of Zelda\nB. Super Mario Bros.\nC. Donkey Kong (arkade)\nD. Pokémon Red / Green",
+      "answer": "C → B → A → D\nDonkey Kong (1981) → Super Mario Bros. (1985) → The Legend of Zelda (1986) → Pokémon Red/Green (1996).",
+      "acceptedAlternatives": [
+        "Donkey Kong (arkade) → Super Mario Bros. → The Legend of Zelda → Pokémon Red / Green"
+      ],
+      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "sorting",
+      "selection": "PICK",
+      "readiness": "ready",
+      "source": "Kontrollert mot fagkilde / originalutgiver",
+      "sourceUrl": "https://www.nintendo.co.jp/corporate/en/history/index.html",
+      "assetBrief": "",
+      "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller. Zelda/SMB: https://www.nintendo.com/en-gb/News/2016/November/Nintendo-Classic-Mini-NES-special-interview-Volume-4-The-Legend-of-Zelda-1160048.html ; Pokémon: https://press.pokemon.com/en-AU/THE-POKEMON-COMPANY-INTERNATIONAL-UNVEILS-PLANS-FOR-POKEMON-DAY-2022",
+      "originalFormat": "Sortering"
+    },
+    {
+      "id": "SORT-001-10",
+      "category": "Sortering",
+      "subcategory": "Prosess og kjemi",
+      "tier": "T1",
+      "prompt": "Sorter de rene stoffene fra lavest til høyest kokepunkt ved normalt atmosfæretrykk (1 atm).\n\nA. Oksygen\nB. Etanol\nC. Nitrogen\nD. Vann",
+      "answer": "C → A → B → D\nNitrogen (ca. −196 °C) → oksygen (−183 °C) → etanol (78 °C) → vann (100 °C).",
+      "acceptedAlternatives": [
+        "Nitrogen → Oksygen → Etanol → Vann"
+      ],
+      "hostNote": "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.",
+      "status": "unused",
+      "mode": "buzzer",
+      "format": "sorting",
+      "selection": "PICK",
+      "readiness": "ready",
+      "source": "Kontrollert mot fagkilde / originalutgiver",
+      "sourceUrl": "https://webbook.nist.gov/cgi/cbook.cgi?ID=C7727379&Mask=4",
+      "assetBrief": "",
+      "notes": "Kildekontrollert 19.12.2026. To spørsmål per nivå. Ingen nye mobilkontroller. Øvrige stoffer, NIST: https://webbook.nist.gov/cgi/cbook.cgi?ID=C7782447&Mask=4 ; https://webbook.nist.gov/cgi/cbook.cgi?ID=C64175&Mask=4 ; https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&Mask=4",
+      "originalFormat": "Sortering"
+    }
+  ]
+}

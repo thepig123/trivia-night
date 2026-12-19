@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newQuestion, exportCsv, importQuestions, mergeQuestions, parseCsv, setPackMembership } from "./src/lib/bankModel.js";
+import { readyProblems, newQuestion, exportCsv, importQuestions, mergeQuestions, parseCsv, setPackMembership } from "./src/lib/bankModel.js";
 
 test("spreadsheet CSV round-trip keeps multiline notes, Unicode, choices and media", () => {
   const q={...newQuestion(),id:"GUT-001",prompt:'Hvem sa "hei, gutta"?\n🧊',answer:"Rune",acceptedAlternatives:["R"],choices:["Rune","Lasse"],notes:"Linje 1\nLinje 2; og komma,",media:{type:"image" as const,url:"/media/photo.jpg"}};
@@ -66,4 +66,11 @@ test("after-game questions have a separate count and never inflate route, playof
   assert.deepEqual(summary.afterGame.map(q=>q.id),["BONUS"]);
   assert.deepEqual(summary.playable.map(q=>q.id),["M"]);assert.deepEqual(summary.route.map(q=>q.id),["M"]);
   assert.equal(summary.playoff.length,0);assert.equal(summary.final.length,0);assert.equal(summary.eligibleFinal.length,1);assert.equal(summary.blocked.length,0);
+});
+
+import sortingPack from "./../server/src/data/sorting-pack.json" with {type:"json"};
+test("sorting import stays playable through JSON and CSV and still uses a buzzer",()=>{
+ const questions=importQuestions(JSON.stringify(sortingPack),true);
+ assert.equal(questions.length,10);
+ for(const q of importQuestions(exportCsv(questions),false)){assert.deepEqual(readyProblems(q),[]);assert.equal(q.mode,"buzzer");assert.equal(q.format,"sorting");}
 });

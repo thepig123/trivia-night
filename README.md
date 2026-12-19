@@ -688,3 +688,12 @@ Rehearse with the actual TV audio and at least two team phones: buzz, wrong/righ
 pause/resume, refresh one phone, and test an image and an audio question. Use the
 separate category-test room for this. Export a fresh bank backup after any final
 question edits and finish deployments before creating the real event room.
+
+### Sortering
+
+The sorting pack contains exactly ten Norwegian questions, two per tier. Use
+**＋ Sortering · 10 spørsmål** in the question bank to review/import them.
+Four labelled items appear on TV. Teams buzz and give the entire order aloud;
+the host judges against a private letter sequence and explanation. Normal
+question scoring, wrong-answer deductions and lockouts apply, with no partial
+credit. Phones use the existing buzzer. Sources are saved with each question.

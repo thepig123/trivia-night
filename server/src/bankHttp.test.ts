@@ -39,6 +39,9 @@ test("bank API protects answers, persists uploads and edits, and freezes room co
     const visualPack=await(await fetch(base+"/api/bank/packs/visuell-rebus",{headers})).json() as any;
     assert.equal(visualPack.questions.length,20);assert.ok(visualPack.questions.every((q:any)=>q.selection==="UNREVIEWED"));
     assert.equal(moviePack.questions.length,10);assert.ok(moviePack.questions.every((q:any)=>q.category==="Gjett filmen"));
+    assert.equal((await fetch(base+"/api/bank/packs/sortering")).status,401);
+    const sortingPack=await(await fetch(base+"/api/bank/packs/sortering",{headers})).json() as any;
+    assert.equal(sortingPack.questions.length,10);assert.ok(sortingPack.questions.every((q:any)=>q.format==="sorting"));
     const bank=await(await fetch(base+"/api/bank",{headers})).json() as any;
     const q={tier:"T5",acceptedAlternatives:[],status:"unused",source:"test",sourceUrl:"",assetBrief:"",notes:"",originalFormat:"",id:"GUT-HTTP",category:"Gutta HTTP",prompt:"Hvem sa dette?",answer:"Rune",choices:["Rune","Lasse"],format:"private_choice",mode:"private_choice",readiness:"ready",selection:"PICK"};
     bank.questions.push(q,{...q,id:"AFTER-HTTP",afterGameOnly:true,prompt:"Bonus question",answer:"Rune"});bank.packs.push({id:"http",name:"HTTP kveld",questionIds:[q.id,"AFTER-HTTP"]});bank.activePackId="http";

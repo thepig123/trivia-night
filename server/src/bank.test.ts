@@ -40,7 +40,7 @@ test("unsupported formats, missing media and invalid private choices cannot be m
   const dir=mkdtempSync(join(tmpdir(),"trivia-bank-"));
   try {
     const bank=sampleBank(new BankStore(join(dir,"bank.json")));const q=bank.questions[0];q.readiness="ready";
-    q.format="sorting";assert.throws(()=>validateBank(bank),/utkast/);
+    q.format="list";assert.throws(()=>validateBank(bank),/utkast/);
     q.format="audio";assert.throws(()=>validateBank(bank),/mediefil/);
     q.format="private_choice";q.choices=["A","B"];q.answer="C";assert.throws(()=>validateBank(bank),/fasiten/);
     q.answer="A";assert.doesNotThrow(()=>validateBank(bank));
@@ -152,4 +152,32 @@ test("after-game questions persist but cannot enter main games, practice or rese
     const invalid=structuredClone(bank);(invalid.questions[1] as any).afterGameOnly="false";
     assert.throws(()=>validateBank(invalid),/etterspillmarkør/);
   } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+import sortingPack from "./data/sorting-pack.json" with {type:"json"};
+test("sorting pack has ten playable buzzer questions, two per tier, with complete answer permutations",()=>{
+  const qs=sortingPack.questions;
+  const bank=validateBank({version:1,revision:1,questions:qs,packs:[{id:"sorting",name:"Sortering",questionIds:qs.map(q=>q.id)}],activePackId:"sorting"});
+  assert.equal(qs.length,10);assert.equal(new Set(qs.map(q=>q.id)).size,10);
+  for(const tier of ["T1","T2","T3","T4","T5"])assert.equal(qs.filter(q=>q.tier===tier).length,2);
+  for(const q of bank.questions){
+    assert.deepEqual(readyProblems(q),[]);assert.equal(q.mode,"buzzer");
+    assert.deepEqual(q.answer.split("\n")[0].split(" → ").sort(),["A","B","C","D"]);
+    for(const label of ["A","B","C","D"])assert.ok(q.prompt.includes(`\n${label}. `));
+  }
+  assert.equal(playableQuestions(bank).length,10);
+});
+
+test("sorting uses standard buzzer scoring and keeps its order private until revealed",()=>{
+  const qs=sortingPack.questions;
+  const bank=validateBank({version:1,revision:1,questions:qs,packs:[{id:"sort",name:"Sortering",questionIds:qs.map(q=>q.id)}],activePackId:"sort"});
+  const game=new GameEngine("SORT",playableQuestions(bank));const a=game.addTeam("Alpha"),b=game.addTeam("Beta");a.score=2000;
+  game.activateCurrentNode();game.startReading();game.openBuzzers();
+  const publicQuestion=game.toPublicState().activeQuestionPublic!;
+  assert.equal(publicQuestion.category,"Sortering");assert.ok(publicQuestion.prompt.includes("\nA. "));
+  assert.equal((publicQuestion as any).answer,undefined);
+  const points=publicQuestion.points;
+  assert.equal(game.registerBuzz(a.id),true);game.markWrong(a.id);assert.equal(a.score,2000-points);assert.equal(game.registerBuzz(a.id),false);
+  assert.equal(game.registerBuzz(b.id),true);game.markCorrect(b.id);assert.equal(b.score,points);
+  game.revealQuestion();assert.ok(game.toPublicState().revealedQuestion?.answer.includes(" → "));
 });

@@ -20,7 +20,7 @@ export interface BankQuestion extends Question {
 }
 export interface QuestionPack { id: string; name: string; questionIds: string[]; finalQuestionIds?: string[]; playoffQuestionIds?: string[] }
 export interface QuestionBank { version: 1; revision: number; questions: BankQuestion[]; packs: QuestionPack[]; activePackId: string }
-export const SUPPORTED_FORMATS: Format[] = ["text", "emoji", "image", "audio", "private_choice", "closest", "progressive_image"];
+export const SUPPORTED_FORMATS: Format[] = ["text", "emoji", "image", "audio", "private_choice", "closest", "progressive_image", "sorting"];
 export function readyProblems(q: BankQuestion): string[] {
   const problems: string[] = [];
   if (!q.prompt.trim() || !q.answer.trim() || !q.category.trim()) problems.push("Spørsmål, fasit og kategori må fylles ut.");

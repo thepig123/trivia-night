@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import visualPack from "./data/visual-pack.json" with {type:"json"};
 import moviePack from "./data/movie-pack.json" with {type:"json"};
+import sortingPack from "./data/sorting-pack.json" with {type:"json"};
 import { BankStore } from "./bank.js";
 
 export const bankStore = new BankStore();
@@ -43,6 +44,7 @@ export const httpServer = createServer(async (req, res) => {
     if (!path.startsWith("/api/bank")) return reply(404, {error:"Not found"});
     if (req.headers.authorization !== `Bearer ${adminKey}`) return reply(401, {error:"Skriv inn redaktørnøkkelen fra serverterminalen."});
     if (req.method === "GET" && path === "/api/bank/packs/visuell-rebus") return reply(200,visualPack);
+    if (req.method === "GET" && path === "/api/bank/packs/sortering") return reply(200,sortingPack);
     if (req.method === "GET" && path === "/api/bank/packs/gjett-filmen") return reply(200,moviePack);
     if (req.method === "GET" && path === "/api/bank") return reply(200, bankStore.get());
     if (req.method === "PUT" && path === "/api/bank") return reply(200, bankStore.save(await body(req)));
