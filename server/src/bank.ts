@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import seed from "./data/question-bank.json" with { type: "json" };
-import { isGutta, isMovieGuess, numericAnswer, sortingChoices, sortingOrder } from "./types.js";
+import { isGutta, isMovieGuess, numericAnswer, sortingChoices, sortingOrder, legacySorting } from "./types.js";
 import type { Question } from "./types.js";
 
 export const FORMATS = ["text", "emoji", "image", "audio", "private_choice", "closest", "sorting", "list", "wager", "progressive_image", "timer"] as const;
@@ -46,6 +46,7 @@ export function validateBank(value: unknown): QuestionBank {
     for (const field of ["id", "category", "prompt", "answer", "source", "sourceUrl", "assetBrief", "notes", "originalFormat"] as const) string(q[field], field);
     if (!q.id.trim() || ids.has(q.id)) throw new Error(`Duplikat eller tom ID: ${q.id}`);
     ids.add(q.id);
+    if(q.format === "text" || q.format === "sorting") {const upgraded=legacySorting(q.prompt,q.answer,q.id);if(upgraded)Object.assign(q,upgraded);}
     if(isGutta(q.category))q.tier="T3";
     if(isMovieGuess(q.category)){q.tier="T1";q.format="progressive_image";if(q.media?.type==="image")q.media.effect="pixelated";}
     if (!["T1","T2","T3","T4","T5"].includes(q.tier) || !FORMATS.includes(q.format) || !["PICK","MAYBE","REJECT","UNREVIEWED"].includes(q.selection) || !["draft","needs_assets","ready","archived"].includes(q.readiness)) throw new Error(`Ugyldige felt for ${q.id}.`);

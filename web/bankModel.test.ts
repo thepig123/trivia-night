@@ -74,3 +74,14 @@ test("sorting import stays playable through JSON and CSV with sorting mode",()=>
  assert.equal(questions.length,10);
  for(const q of importQuestions(exportCsv(questions),false)){assert.deepEqual(readyProblems(q),[]);assert.equal(q.mode,"sorting");assert.equal(q.format,"sorting");}
 });
+
+import {legacySorting as clientLegacySorting} from "./src/types.js";
+import {legacySorting as serverLegacySorting} from "../server/src/types.js";
+test("legacy sorting conversion agrees on server and client and rejects uncertain matching",()=>{
+  const prompt="Sorter disse fra eldst til nyest: YouTube, Instagram, TikTok, Discord.",answer="YouTube → Instagram → Discord → TikTok";
+  const upgraded=clientLegacySorting(prompt,answer,"DUE-003");assert.ok(upgraded);assert.deepEqual(upgraded,serverLegacySorting(prompt,answer,"DUE-003"));
+  const old={...newQuestion(),id:"OLD",category:"Teknologi",prompt,answer,format:"text" as const};
+  for(const q of [importQuestions(JSON.stringify([old]),true)[0],importQuestions(exportCsv([old]),false)[0]]){assert.equal(q.format,"sorting");assert.equal(q.mode,"sorting");assert.deepEqual(readyProblems(q),[]);}
+  assert.equal(clientLegacySorting(prompt,"Ukjent → Instagram → Discord → TikTok","BAD"),null);
+  assert.equal(clientLegacySorting("Sorter: A, B, C.","A → B → C","THREE"),null);
+});

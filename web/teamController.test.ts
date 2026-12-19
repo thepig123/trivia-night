@@ -142,3 +142,15 @@ test("sorting phones show tap ordering, undo/reset, a complete-order submit and 
   let order="";for(const letter of ["B","B","D","A","C","C"])order=appendSortingItem(order,letter);
   assert.equal(order,"BDAC");assert.equal(appendSortingItem("","E"),"");
 });
+
+import {teamPhotoCrop,draggedPhotoPosition} from "./src/lib/teamPhoto.js";
+import TeamPhotoEditor from "./src/components/TeamPhotoEditor.js";
+test("team picture crops stay inside portrait and landscape images through zoom and positioning",()=>{
+  for(const [width,height] of [[4000,3000],[3000,4000],[960,360],[100,100]])for(const zoom of [1,1.5,3])for(const x of [0,50,100])for(const y of [0,50,100]){
+    const crop=teamPhotoCrop(width,height,zoom,x,y);assert.ok(crop.sx>=0&&crop.sy>=0);assert.ok(crop.sx+crop.sw<=width+.0001);assert.ok(crop.sy+crop.sh<=height+.0001);assert.ok(Math.abs(crop.sw/crop.sh-8/3)<.0001);
+  }
+  const centre=teamPhotoCrop(4000,3000,1,50,50);assert.equal(centre.sx,0);assert.equal(centre.sy,(3000-centre.sh)/2);
+  const dragged=draggedPhotoPosition(3000,4000,2,50,50,10000,-10000,320,120);assert.equal(dragged.x,0);assert.equal(dragged.y,100);
+  assert.throws(()=>teamPhotoCrop(0,100,1,50,50));
+  const editor=renderToStaticMarkup(createElement(TeamPhotoEditor,{onChange:()=>{},onBusyChange:()=>{}}));assert.match(editor,/Dra i bildet/);assert.match(editor,/image\/\*/);
+});

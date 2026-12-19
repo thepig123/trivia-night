@@ -216,3 +216,21 @@ test("sorting validation derives old bank items and rejects ambiguous/missing an
   const bad=structuredClone(bank);bad.questions[0].answer="A → A → C → D";assert.throws(()=>validateBank(bad),/Sortering/);
   bad.questions[0].answer=bank.questions[0].answer;bad.questions[0].prompt=bad.questions[0].prompt.replace("D. ","E. ");assert.throws(()=>validateBank(bad),/Sortering/);
 });
+
+test("legacy text sorting questions become automatic without changing categories, IDs or answer meanings",()=>{
+  const cases=[
+    {id:"FIL-010",prompt:"Sorter disse filmene fra eldst til nyest: Jurassic Park, The Matrix, Avatar, Interstellar.",answer:"Jurassic Park → The Matrix → Avatar → Interstellar"},
+    {id:"HIS-007",prompt:"Sorter hendelsene fra eldst til nyest: Titanic synker, første verdenskrig starter, månelandingen, Berlinmurens fall.",answer:"Titanic → første verdenskrig → månelandingen → Berlinmurens fall"},
+    {id:"DUE-003",prompt:"Sorter plattformene fra eldst til nyest: YouTube, Instagram, TikTok, Discord.",answer:"YouTube → Instagram → Discord → TikTok"}
+  ];
+  for(const fixture of cases){
+    const source={...sortingPack.questions[0],...fixture,format:"text",mode:"buzzer",category:"Historie"};
+    const bank=validateBank({version:1,revision:1,questions:[source],packs:[{id:"old",name:"Old",questionIds:[source.id]}],activePackId:"old"});
+    const q=bank.questions[0];assert.equal(q.id,source.id);assert.equal(q.category,"Historie");assert.equal(q.mode,"sorting");assert.equal(q.format,"sorting");assert.deepEqual(readyProblems(q),[]);
+    const labels=q.answer.split("\n")[0].split(" → ");const sorted=labels.map(l=>q.choices!["ABCD".indexOf(l)]);
+    assert.notDeepEqual(sorted,q.choices);assert.ok(q.answer.endsWith(fixture.answer));
+    assert.deepEqual(validateBank(bank),bank);
+  }
+  const ordinary={...sortingPack.questions[0],id:"ORDINARY",format:"text",prompt:"Hvor mange rekkefølger finnes?",answer:"6"};
+  const bank=validateBank({version:1,revision:1,questions:[ordinary],packs:[{id:"normal",name:"Normal",questionIds:[ordinary.id]}],activePackId:"normal"});assert.equal(bank.questions[0].mode,"buzzer");
+});

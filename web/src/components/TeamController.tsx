@@ -48,7 +48,7 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
       {publicState?.practice&&<div className="bank-notice">TESTMODUS · eget rom · ingen poeng i hovedspillet</div>}
       {publicState?.isTestRoom && testControllers?.length>0 && <label className="field">Styr testlag<select value={teamId} onChange={e=>{const session=testControllers.find((s:any)=>s.teamId===e.target.value);if(session)send({type:"team:resume",roomCode:session.roomCode,teamId:session.teamId,sessionToken:session.sessionToken});}}>{testControllers.map((s:any)=><option key={s.teamId} value={s.teamId}>{s.teamName}</option>)}</select></label>}
       <div style={{ width: "100%", maxWidth: 480, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div>
+        <div className="team-controller-identity">
           <div style={{ fontSize: "0.75rem", opacity: 0.6 }}>ROM {roomCode}</div>
           <h2 style={{ color: me?.color }}>{me?.name}</h2>
         </div>

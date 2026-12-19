@@ -880,3 +880,19 @@ summary { cursor: pointer; padding: 8px 0; }
 .sorting-tv__results th, .sorting-tv__results td { padding: 6px 8px; overflow-wrap: anywhere; }
 .sorting-tv__results th:nth-child(2) { width: 42%; }
 @media (max-height: 700px) { .sorting-tv { gap: 6px; } .sorting-tv__items li { padding: 8px; } .sorting-tv h2 { font-size: 1.2rem; } }
+
+.team-photo-crop { display: block; width: 100%; height: auto; aspect-ratio: 8 / 3; border: 2px solid var(--yellow); border-radius: 8px; touch-action: none; cursor: grab; }
+.team-photo-crop:active { cursor: grabbing; }
+.team-photo-field label { display: block; margin-top: 8px; }
+.team-photo-field input[type="range"] { display: block; width: 100%; }
+.team-photo-actions { display: flex; gap: 8px; margin-top: 8px; }
+.team-photo-actions .btn { padding: 10px 12px; font-size: .85rem; }
+.field > label > small { float: right; color: #b8a98d; font-size: .75rem; }
+.welcome-lobby__teams article { min-width: 0; }
+.welcome-lobby__teams article h3, .welcome-lobby__teams article p { overflow-wrap: anywhere; }
+.team-overview__identity { flex: 1 1 120px; }
+.team-overview__identity small { overflow-wrap: anywhere; }
+.team-overview__score { flex-shrink: 0; }
+.team-controller-identity { min-width: 0; padding-right: 12px; }
+.team-controller-identity h2 { overflow-wrap: anywhere; }
+.tv-team { min-width: 0; }

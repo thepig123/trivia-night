@@ -345,3 +345,27 @@ export function sortingChoices(prompt: string): string[] {
   }
   return new Set(items).size===4 ? items : [];
 }
+
+/** Upgrade only unambiguous older four-item text sorting questions. */
+export function legacySorting(prompt:string,answer:string,id:string) {
+  if(!/^Sorter\b/i.test(prompt.trim()) || !prompt.includes(":"))return null;
+  const colon=prompt.indexOf(":"),instruction=prompt.slice(0,colon).trim();
+  const clean=(s:string)=>s.trim().replace(/[.。]+$/,"").toLocaleLowerCase("nb-NO");
+  const items=prompt.slice(colon+1).trim().replace(/[.。]+$/,"").split(/,\s*/).map(s=>s.trim());
+  const ordered=answer.split(/\r?\n/,1)[0].split(/\s*→\s*/).map(s=>s.trim());
+  if(items.length!==4 || ordered.length!==4 || new Set(items.map(clean)).size!==4)return null;
+  const indexes=ordered.map(value=>{
+    const key=clean(value),matches=items.map((item,index)=>({item:clean(item),index})).filter(({item})=>item===key||item.startsWith(key+" ")||key.startsWith(item+" "));
+    return matches.length===1?matches[0].index:-1;
+  });
+  if(indexes.includes(-1)||new Set(indexes).size!==4)return null;
+  const permutations=[[2,0,3,1],[1,3,0,2],[3,1,2,0],[1,0,3,2],[2,3,1,0],[3,0,2,1]];
+  const seed=Array.from(id).reduce((sum,c)=>sum+c.charCodeAt(0),0);
+  const display=permutations[seed%permutations.length];
+  // Never show the items in the answer order.
+  if(display.every((index,i)=>index===indexes[i]))display.reverse();
+  return {format:"sorting" as const,mode:"sorting" as const,
+    prompt:instruction+".\n\n"+display.map((index,i)=>`${"ABCD"[i]}. ${items[index]}`).join("\n"),
+    choices:display.map(index=>items[index]),answer:indexes.map(index=>"ABCD"[display.indexOf(index)]).join(" → ")+"\n"+answer,
+    hostNote:"Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra spørsmålet vises. Hele rekkefølgen må være riktig. Feil eller manglende svar gir 0 poeng."};
+}

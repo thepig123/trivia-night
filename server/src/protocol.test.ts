@@ -33,3 +33,8 @@ test("route choices are host-only and legacy team route messages are rejected",(
   assert.throws(()=>validateMessage({type:"team:choose_route",roomCode:"ABCDE",teamId:"TEAM",nodeId:"NODE"}));
   assert.equal(validateMessage({type:"host:choose_route",roomCode:"ABCDE",nodeId:"NODE"}).type,"host:choose_route");
 });
+
+test("team and player names accept 24 characters but reject 25",()=>{
+  const join={type:"team:join",roomCode:"ABCDE",teamName:"A".repeat(24),players:["B".repeat(24),"C".repeat(24)]};
+  assert.doesNotThrow(()=>validateMessage(join));assert.throws(()=>validateMessage({...join,teamName:"A".repeat(25)}));assert.throws(()=>validateMessage({...join,players:["B".repeat(25),"C"]}));
+});

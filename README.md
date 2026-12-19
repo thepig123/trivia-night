@@ -708,3 +708,13 @@ the question and opens answers in one server update. Timed questions start their
 countdown immediately (15 seconds normally, 30 for sorting); closest-number
 questions retain their untimed rule. TV score feedback sits beside the question
 card and above it in the stacking order.
+
+Older four-item “Sorter …: item, item, item, item” questions with a clear arrow-separated
+answer are upgraded automatically on bank load/import, preserving IDs, categories and
+answer meanings. The displayed items are shuffled so the prompt does not give away
+the answer. Existing rooms retain their frozen pool; create a new room after updating.
+
+Team signup offers a draggable 8:3 photo crop with zoom and horizontal/vertical
+position sliders. Only the final compressed crop is sent to the server. Team and
+player names are limited to 24 characters on both client and server; counters and
+overflow handling keep names inside their cards.

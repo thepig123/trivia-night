@@ -1,4 +1,4 @@
-import { numericAnswer, isMovieGuess, isFinalQuestion, sortingChoices, sortingOrder } from "../types";
+import { numericAnswer, isMovieGuess, isFinalQuestion, sortingChoices, sortingOrder, legacySorting } from "../types";
 import type { Question } from "../types";
 export const FORMATS = ["text", "emoji", "image", "audio", "private_choice", "closest", "sorting", "list", "wager", "progressive_image", "timer"] as const;
 export type Format = typeof FORMATS[number];
@@ -73,7 +73,7 @@ export function importQuestions(text: string, json: boolean): BankQuestion[] {
     if (!Array.isArray(qs)) throw new Error("JSON må inneholde en spørsmålsliste eller en eksportert bank.");
     if (!Array.isArray(value) && value.version !== 1) throw new Error("Ukjent bankversjon.");
     if (qs.some(q => !q || typeof q !== "object" || typeof q.id !== "string" || !q.id.trim())) throw new Error("Hvert spørsmål må ha en stabil ID.");
-    return qs.map(q => ({...newQuestion(), ...q,...(q.format === "sorting" ? {mode:"sorting" as const,choices:sortingChoices(q.prompt)} : {})}));
+    return qs.map(q => {const merged={...newQuestion(),...q};const upgraded=["text","sorting"].includes(merged.format) ? legacySorting(merged.prompt,merged.answer,merged.id) : null;if(upgraded)Object.assign(merged,upgraded);if(merged.format==="sorting"){merged.mode="sorting";merged.choices=sortingChoices(merged.prompt);}return merged;});
   }
   const rows = parseCsv(text); const headers = rows.shift();
   if (!headers) throw new Error("CSV-filen er tom.");
@@ -99,6 +99,7 @@ export function importQuestions(text: string, json: boolean): BankQuestion[] {
       q.readiness = ["image","audio"].includes(q.format) ? "needs_assets" : ["text","emoji"].includes(q.format) ? "ready" : "draft";
       q.source = "spreadsheet";
     }
+    if(q.format === "text" || q.format === "sorting"){const upgraded=legacySorting(q.prompt,q.answer,q.id);if(upgraded)Object.assign(q,upgraded);}
     if(q.format === "sorting"){q.mode="sorting";q.choices=sortingChoices(q.prompt);}
     return q as BankQuestion;
   });
