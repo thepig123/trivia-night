@@ -685,13 +685,14 @@ summary { cursor: pointer; padding: 8px 0; }
 .tv-answer-results--correct { color: var(--yellow); }
 .tv-volume { display: flex; align-items: center; gap: 8px; font-size: .8rem; }
 .tv-volume input { width: 110px; accent-color: var(--yellow); }
-.tv-feedback { position: fixed; z-index: 30; top: 9%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 85vw; padding: 18px 35px; text-align: center; background: #211b19f5; border: 2px solid var(--yellow); border-radius: 12px; box-shadow: 0 12px 50px #000b; pointer-events: none; animation: feedback-arrive .25s ease-out; }
-.tv-feedback h2 { font-size: clamp(1.4rem,3vw,2.8rem); color: var(--yellow); }
+.tv-feedback { position: fixed; z-index: 110; top: 50%; left: calc(50% + min(29vw, 360px) + 16px); transform: translateY(-50%); width: min(300px, calc(50vw - min(29vw, 360px) - 32px)); padding: 18px 14px; overflow-wrap: anywhere; text-align: center; background: #211b19f5; border: 2px solid var(--yellow); border-radius: 12px; box-shadow: 0 12px 50px #000b; pointer-events: none; animation: feedback-arrive .25s ease-out; }
+.tv-feedback h2 { font-size: clamp(1.1rem,2vw,2rem); color: var(--yellow); }
 .tv-feedback p { margin: 6px 0; }
 .tv-feedback strong { font-size: 1.5rem; }
 .tv-feedback--wrong { border-color: var(--coral); }
 .tv-feedback--wrong h2 { color: var(--coral); }
-.tv-feedback--winner { top: 15%; border-width: 4px; }
+.tv-feedback--winner { top: 15%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 85vw; border-width: 4px; }
+@media (max-width: 900px) { .tv-feedback { top: 12%; left: auto; right: 12px; transform: none; width: min(220px, 40vw); } .tv-feedback--winner { left: 50%; right: auto; transform: translateX(-50%); width: max-content; } }
 @keyframes feedback-arrive { from { opacity: 0; margin-top: -15px; } to { opacity: 1; margin-top: 0; } }
 @media (prefers-reduced-motion: reduce) { .tv-feedback { animation: none; } }
 .tv-results--winner { border: 1px solid #d8a94d77; border-radius: 18px; margin-top: 4vh; background: radial-gradient(ellipse at top, #d8a94d30, transparent 70%); box-shadow: 0 0 65px #d8a94d18; }

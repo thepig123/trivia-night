@@ -694,7 +694,7 @@ question edits and finish deployments before creating the real event room.
 The sorting pack has exactly ten sourced Norwegian questions, two per tier.
 Use **＋ Sortering · 10 spørsmål** in the question bank to review/import them.
 All eligible teams tap the four items in order on their phones, undo/reset if
-needed, and submit once. A shared 30-second server timer starts at **Åpne svar**;
+needed, and submit once. A shared 30-second server timer starts as the host shows the question;
 the host may reveal earlier. Answers stay private until reveal. Each complete
 correct order earns the question value; incorrect/missing answers earn zero.
 The TV shows the correct order and every eligible team's result. Pause freezes
@@ -702,3 +702,9 @@ the timer; reconnects retain submitted status and a local draft where supported.
 Existing sorting questions derive their phone items and correct order from the
 A.–D. prompt lines and first answer line, so the live bank needs no reimport.
 Create a new room after deploying to use the new mechanic.
+
+The host’s **Les neste spørsmål** / **Start første spørsmål** action displays
+the question and opens answers in one server update. Timed questions start their
+countdown immediately (15 seconds normally, 30 for sorting); closest-number
+questions retain their untimed rule. TV score feedback sits beside the question
+card and above it in the stacking order.

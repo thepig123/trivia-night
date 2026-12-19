@@ -11,7 +11,7 @@
       "acceptedAlternatives": [
         "Kilobyte (kB) → Megabyte (MB) → Gigabyte (GB) → Terabyte (TB)"
       ],
-      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra spørsmålet vises. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
       "mode": "sorting",
       "format": "sorting",
@@ -39,7 +39,7 @@
       "acceptedAlternatives": [
         "Egg → Larve → Puppe → Voksen sommerfugl"
       ],
-      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra spørsmålet vises. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
       "mode": "sorting",
       "format": "sorting",
@@ -67,7 +67,7 @@
       "acceptedAlternatives": [
         "NES / Famicom → Nintendo 64 → Wii → Nintendo Switch"
       ],
-      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra spørsmålet vises. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
       "mode": "sorting",
       "format": "sorting",
@@ -95,7 +95,7 @@
       "acceptedAlternatives": [
         "Merkur → Jorda → Jupiter → Neptun"
       ],
-      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra spørsmålet vises. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
       "mode": "sorting",
       "format": "sorting",
@@ -123,7 +123,7 @@
       "acceptedAlternatives": [
         "Toy Story → Monsters, Inc. → Oppdrag Nemo / Finding Nemo → WALL-E"
       ],
-      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra spørsmålet vises. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
       "mode": "sorting",
       "format": "sorting",
@@ -151,7 +151,7 @@
       "acceptedAlternatives": [
         "Merkur → Mars → Venus → Jorda"
       ],
-      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra spørsmålet vises. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
       "mode": "sorting",
       "format": "sorting",
@@ -179,7 +179,7 @@
       "acceptedAlternatives": [
         "Aluminium → Jern → Kobber → Bly"
       ],
-      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra spørsmålet vises. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
       "mode": "sorting",
       "format": "sorting",
@@ -207,7 +207,7 @@
       "acceptedAlternatives": [
         "Radiobølger → Mikrobølger → Synlig lys → Røntgenstråling"
       ],
-      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra spørsmålet vises. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
       "mode": "sorting",
       "format": "sorting",
@@ -235,7 +235,7 @@
       "acceptedAlternatives": [
         "Donkey Kong (arkade) → Super Mario Bros. → The Legend of Zelda → Pokémon Red / Green"
       ],
-      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra spørsmålet vises. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
       "mode": "sorting",
       "format": "sorting",
@@ -263,7 +263,7 @@
       "acceptedAlternatives": [
         "Nitrogen → Oksygen → Etanol → Vann"
       ],
-      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
+      "hostNote": "Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra spørsmålet vises. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.",
       "status": "unused",
       "mode": "sorting",
       "format": "sorting",

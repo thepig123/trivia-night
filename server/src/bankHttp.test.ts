@@ -55,8 +55,9 @@ test("bank API protects answers, persists uploads and edits, and freezes room co
     assert.equal((await fetch(base+"/api/bank",{headers,method:"PUT",body:JSON.stringify(saved)})).status,200);
     const tv=await connect(base);sockets.push(tv);let publicNext=message(tv,"state:public");tv.send(JSON.stringify({type:"tv:hello",roomCode:state.roomCode}));await publicNext;
     for(let index=0;index<2;index++){const phone=await connect(base);sockets.push(phone);const joined=message(phone,"team:joined");phone.send(JSON.stringify({type:"team:join",roomCode:state.roomCode,teamName:`Lag ${index}`,players:[`P${index}a`,`P${index}b`]}));await joined;}
-    next=message(host,"state:host",m=>m.state.phase==="reading");publicNext=message(tv,"state:public",m=>m.state.phase==="reading");host.send(JSON.stringify({type:"host:start_reading",roomCode:state.roomCode}));
+    next=message(host,"state:host",m=>m.state.phase==="buzzing");publicNext=message(tv,"state:public",m=>m.state.phase==="buzzing");host.send(JSON.stringify({type:"host:start_reading",roomCode:state.roomCode}));
     assert.equal((await next).state.activeQuestion.prompt,"Hvem sa dette?");const publicState=(await publicNext).state;
+    assert.equal(publicState.questionClock.kind,"question");assert.ok(publicState.questionClock.remainingMs>14000);assert.ok(publicState.questionClock.deadline>Date.now()+14000);
     assert.doesNotMatch(JSON.stringify(publicState),/Bonus question|AFTER-HTTP/);assert.equal(publicState.activeQuestionPublic.answer,undefined);assert.equal(publicState.revealedQuestion,null);
     for(const ws of sockets)ws.terminate();
     await stop(server.child,"SIGKILL");server=undefined;
@@ -66,7 +67,7 @@ test("bank API protects answers, persists uploads and edits, and freezes room co
     assert.equal((await fetch(base+media.url)).status,200);
     const resumed=await connect(base);sockets.push(resumed);const recovered=message(resumed,"state:host");
     resumed.send(JSON.stringify({type:"host:resume_room",roomCode:hostIdentity.roomCode,sessionToken:hostIdentity.sessionToken}));
-    const recovery=(await recovered).state;assert.equal(recovery.paused,true);assert.equal(recovery.phase,"reading");assert.equal(recovery.activeQuestion.prompt,"Hvem sa dette?");
+    const recovery=(await recovered).state;assert.equal(recovery.paused,true);assert.equal(recovery.phase,"buzzing");assert.equal(recovery.activeQuestion.prompt,"Hvem sa dette?");
   }finally{
     for(const ws of sockets)ws.terminate();if(server)await stop(server.child);rmSync(directory,{recursive:true,force:true});
   }
@@ -109,7 +110,7 @@ test("four real controllers complete route recovery, undo, qualification and a s
     state=await rpc("host:configure_lobby",{title:"quiz med gutta",joinUrl:"https://quiz.vercel.app",musicUrl:""});assert.equal(state.lobby.title,"quiz med gutta");
     const teams:any[]=[];
     for(let i=0;i<4;i++){const ws=await connect(base);sockets.push(ws);const joined=message(ws,"team:joined");ws.send(JSON.stringify({type:"team:join",roomCode:code,teamName:`Lag ${i}`,players:[`Spiller ${i}a`,`Spiller ${i}b`]}));teams.push({ws,...await joined});}
-    state=await rpc("host:start_reading",{},m=>m.state.phase==="reading");state=await rpc("host:open_buzzers",{},m=>m.state.phase==="buzzing");
+    state=await rpc("host:start_reading",{},m=>m.state.phase==="buzzing");state=await rpc("host:open_buzzers",{},m=>m.state.phase==="buzzing");
     const buzz=async(index:number)=>{const result=message(host,"state:host",m=>m.state.currentResponderId===teams[index].teamId);teams[index].ws.send(JSON.stringify({type:"team:buzz",roomCode:code,teamId:teams[index].teamId}));return(await result).state;};
     await buzz(0);await rpc("host:mark_wrong",{teamId:teams[0].teamId});
     state=await rpc("host:undo");assert.equal(state.paused,true);assert.equal(state.teams[0].score,0);assert.equal(state.phase,"adjudicating");
@@ -167,7 +168,7 @@ test("four real controllers complete route recovery, undo, qualification and a s
     assert.deepEqual(new Set(state.finalState.finalists),new Set([teams[0].teamId,teams[1].teamId]));
     const count=state.finalState.questionIds.length;
     for(let i=0;i<count;i++){
-      state=await rpc("host:start_reading");assert.equal(state.finalState.roundPhase,"reading");await rpc("host:open_buzzers");await buzz(0);
+      state=await rpc("host:start_reading");assert.equal(state.finalState.roundPhase,"buzzing");await rpc("host:open_buzzers");await buzz(0);
       state=await rpc("host:mark_correct",{teamId:teams[0].teamId});assert.equal(state.finalState.roundPhase,"resolved");state=await rpc("host:advance_final");
     }
     assert.equal(state.phase,"ended");assert.deepEqual(state.finalState.winnerIds,[teams[0].teamId]);assert.equal(state.finalState.scores[teams[0].teamId],count*800);assert.equal(state.teams[0].score,200);
@@ -189,7 +190,7 @@ test("default startup ignores old rooms, expires old sessions and keeps the ques
     await fetch(base+"/api/bank",{headers,method:"PUT",body:JSON.stringify(bank)});
     const host=await connect(base);sockets.push(host);const created=message(host,"room:created");let next=message(host,"state:host");host.send(JSON.stringify({type:"host:create_room",adminKey:"integration-test-key"}));const before=(await next).state;const identity=await created;
     for(let i=0;i<2;i++){next=message(host,"state:host");host.send(JSON.stringify({type:"host:add_team",roomCode:before.roomCode}));await next;}
-    next=message(host,"state:host",m=>m.state.phase==="reading");host.send(JSON.stringify({type:"host:start_reading",roomCode:before.roomCode}));assert.equal((await next).state.questionPoolRemaining,1);
+    next=message(host,"state:host",m=>m.state.phase==="buzzing");host.send(JSON.stringify({type:"host:start_reading",roomCode:before.roomCode}));assert.equal((await next).state.questionPoolRemaining,1);
     for(const ws of sockets)ws.terminate();await stop(server.child);server=undefined;
     server=await start(directory,false);base=server.base;
     const restoredBank=await(await fetch(base+"/api/bank",{headers})).json() as any;assert.equal(restoredBank.questions.length,2);
@@ -214,7 +215,7 @@ test("local test room creates four virtual teams and one controller can switch i
       const joined=message(controller,"team:joined");controller.send(JSON.stringify({type:"team:resume",roomCode:session.roomCode,teamId:session.teamId,sessionToken:session.sessionToken}));assert.equal((await joined).teamId,session.teamId);
     }
     const rpc=async(type:string,extra:object={},predicate:(m:any)=>boolean=()=>true)=>{const result=message(host,"state:host",predicate);host.send(JSON.stringify({type,roomCode:state.roomCode,...extra}));return(await result).state;};
-    await rpc("host:start_reading",{},m=>m.state.phase==="reading");await rpc("host:open_buzzers",{},m=>m.state.phase==="buzzing");
+    await rpc("host:start_reading",{},m=>m.state.phase==="buzzing");await rpc("host:open_buzzers",{},m=>m.state.phase==="buzzing");
     next=message(host,"state:host",m=>m.state.currentResponderId===credentials[1].teamId);controller.send(JSON.stringify({type:"team:buzz",roomCode:state.roomCode,teamId:credentials[1].teamId}));await next;
     state=await rpc("host:mark_correct",{teamId:credentials[1].teamId});assert.equal(state.teams[1].score,200);assert.equal(state.phase,"route_choice");assert.ok(state.teams.every((t:any)=>t.connected));
     const publicState=message(controller,"state:public");host.send(JSON.stringify({type:"host:pause",roomCode:state.roomCode}));assert.equal((await publicState).state.testControllers,undefined);
@@ -265,7 +266,7 @@ test("closest guesses and image stages travel over WebSockets with role checks a
     pub=message(tv,"state:public",m=>m.state.roomCode===code);tv.send(JSON.stringify({type:"tv:hello",roomCode:code}));await pub;
     const phones:WebSocket[]=[];
     for(const identity of identities.slice(0,2)){const phone=await connect(base);sockets.push(phone);phones.push(phone);const joined=message(phone,"team:joined");phone.send(JSON.stringify({type:"team:resume",roomCode:code,teamId:identity.teamId,sessionToken:identity.sessionToken}));await joined;}
-    await rpc("host:start_reading");state=await rpc("host:open_buzzers");assert.equal(state.activeQuestion.mode,"closest");
+    state=await rpc("host:start_reading");state=await rpc("host:open_buzzers");assert.equal(state.activeQuestion.mode,"closest");
     for(let i=0;i<2;i++){next=message(host,"state:host",m=>Object.keys(m.state.friendAnswers).length===i+1);phones[i].send(JSON.stringify({type:"team:submit_friend_answer",roomCode:code,teamId:identities[i].teamId,answer:i===0?"9":"11"}));await next;}
     pub=message(tv,"state:public",m=>m.state.revealedQuestion!==null);state=await rpc("host:reveal_friend_answers");const results=(await pub).state;
     assert.equal(results.revealedQuestion.results.length,2);assert.ok(results.revealedQuestion.results.every((row:any)=>row.correct));assert.equal(results.feedback.points,200);assert.equal(results.activeQuestionPublic,null);
@@ -294,10 +295,10 @@ test("four sorting phones submit privately over WebSockets, reconnect and score 
     const host=await connect(base);sockets.push(host);const created=message(host,"room:created");let next=message(host,"state:host");
     host.send(JSON.stringify({type:"host:create_room",adminKey:"integration-test-key",testMode:true}));let state=(await next).state;
     const credentials=(await created).testControllers;const code=state.roomCode;
-    const rpc=async(type:string,extra:object={})=>{const result=message(host,"state:host");host.send(JSON.stringify({type,roomCode:code,...extra}));return(await result).state;};
+    const rpc=async(type:string,extra:object={})=>{const result=message(host,"state:host",m=>type!=="host:start_reading"||m.state.phase==="buzzing");host.send(JSON.stringify({type,roomCode:code,...extra}));return(await result).state;};
     const phones:WebSocket[]=[];
     for(const identity of credentials){const phone=await connect(base);phones.push(phone);sockets.push(phone);const joined=message(phone,"team:joined");phone.send(JSON.stringify({type:"team:resume",roomCode:code,teamId:identity.teamId,sessionToken:identity.sessionToken}));await joined;}
-    state=await rpc("host:start_reading");state=await rpc("host:open_buzzers");assert.equal(state.activeQuestion.mode,"sorting");assert.equal(state.activeQuestion.choices.length,4);assert.ok(state.questionClock.remainingMs>29000);
+    state=await rpc("host:start_reading");assert.equal(state.phase,"buzzing");assert.equal(state.activeQuestion.mode,"sorting");assert.equal(state.activeQuestion.choices.length,4);assert.ok(state.questionClock.remainingMs>29000);
     const answer=state.activeQuestion.answer.split("\n")[0].split(" → ").join("");
     const points=state.activeQuestionPublic?.points??({T1:1000,T2:800,T3:600,T4:400,T5:200} as any)[state.activeQuestion.tier];
     for(let i=0;i<3;i++){

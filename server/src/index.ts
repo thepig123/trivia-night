@@ -283,6 +283,8 @@ wss.on("connection", (ws, request) => {
             room.activateCurrentNode();
           }
           room.startReading();
+          // Publish the question, answer window and deadline in the same snapshot.
+          room.openBuzzers();
           broadcast(msg.roomCode);
           break;
         }

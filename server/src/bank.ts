@@ -63,7 +63,7 @@ export function validateBank(value: unknown): QuestionBank {
     q.progressiveImage = q.format === "progressive_image";
     if(q.format === "sorting") {
       q.choices=sortingChoices(q.prompt);
-      if(q.hostNote === "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.")q.hostNote="Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra Åpne svar. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.";
+      if(q.hostNote === "Laget buzzer og sier hele rekkefølgen. Godta bokstaver eller navn. Hele rekkefølgen må være riktig. Vanlige poeng, feiltrekk og utelåsing gjelder. Ingen delpoeng.")q.hostNote="Alle lag leverer privat rekkefølge på mobilen. 30 sekunder fra spørsmålet vises. Hele rekkefølgen må være riktig. Riktig gir poeng; feil eller manglende svar gir 0. Verten kan avsløre tidligere.";
     }
   }
   const packs = new Set<string>();
