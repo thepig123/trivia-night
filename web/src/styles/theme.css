@@ -862,7 +862,7 @@ summary { cursor: pointer; padding: 8px 0; }
 /* Keep long prompts/results inside the stage, clear of the TV header and scores. */
 .tv-question { max-height: calc(100% - 20px); overflow-y: auto; overscroll-behavior: contain; }
 .tv-question--sorting { min-height: 0; padding: clamp(14px, 2vw, 28px); }
-.sorting-tv { width: 100%; min-width: 0; display: grid; gap: clamp(8px, 1.4vh, 16px); }
+.sorting-tv { position: relative; z-index: 2; width: 100%; min-width: 0; display: grid; gap: clamp(8px, 1.4vh, 16px); }
 .sorting-tv header { text-align: left; }
 .sorting-tv header > span { color: var(--yellow); font-size: clamp(.7rem, 1vw, .95rem); letter-spacing: .08em; }
 .sorting-tv h2 { font-size: clamp(1.25rem, 2vw, 2rem); }
