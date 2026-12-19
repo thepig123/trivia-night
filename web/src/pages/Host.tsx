@@ -5,6 +5,7 @@ import PlayoffSummary from "../components/PlayoffSummary";
 import HostFocus from "../components/HostFocus";
 import HostQuestion from "../components/HostQuestion";
 import HostRouteChoice from "../components/HostRouteChoice";
+import ScreenControls from "../components/ScreenControls";
 import { useEffect, useState, useRef } from "react";
 import { localTestingHost, testControllerUrl } from "../lib/testControllers";
 import { useGameSocket } from "../lib/ws";
@@ -78,6 +79,7 @@ function AdminPanel({ state, roomCode, send, connected, lastError, testControlle
         {!state.practice&&<a href="/host?practice=1" target="trivia-practice-host">Test kategoriene i eget rom ↗</a>}
         {state.eventMode && <div className="bank-notice">Spillkveld · automatisk lagring aktiv</div>}
         <a href="/questions" target="_blank" rel="noreferrer">Spørsmålsbank ↗</a>
+        <ScreenControls/>
         <div>
           <div style={{ fontSize: "0.7rem", opacity: 0.6, textAlign: "center" }}>ROMKODE</div>
           <div className="room-code">{roomCode}</div>

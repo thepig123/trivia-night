@@ -4,6 +4,7 @@ import {buzzTime} from "./StatisticsPanel";
 import PauseOverlay from "./PauseOverlay";
 import PlayoffSummary from "./PlayoffSummary";
 import NumericAnswerPanel from "./NumericAnswerPanel";
+import ScreenControls from "./ScreenControls";
 
 export default function TeamController({ roomCode, teamId, publicState, send, connected, lastError, testControllers }: any) {
   const me = publicState?.teams.find((t: any) => t.id === teamId);
@@ -58,6 +59,7 @@ export default function TeamController({ roomCode, teamId, publicState, send, co
         </div>
       </div>
 
+      <ScreenControls/>
       {inPlayoff && <PlayoffSummary state={publicState}/>}
       {publicState?.practice&&publicState.phase==="ended"?<div className="qualified-card"><strong>KATEGORITESTEN ER FERDIG</strong><span>Hovedspillet er uendret.</span></div>:publicState?.phase === "ended" ? <div className="qualified-card"><strong>{publicState.finalState.winnerIds.includes(teamId) ? "🏆 GRATULERER!" : "SPILLET ER FERDIG"}</strong><span>{publicState.finalState.winnerIds.map((id:string)=>publicState.teams.find((t:any)=>t.id===id)?.name).join(" og ")} vant.</span></div> : inFinal && !isFinalist ? <div className="qualified-card"><strong>FINALE</strong><span>Følg finalen på TV.</span></div> : inPlayoff && !isContender && !qualified ? <div className="qualified-card"><strong>{publicState.playoffState?.safeTeamIds?.includes(teamId)?"KLAR FOR DUELLEN":"UTE AV KVALIFISERINGEN"}</strong><span>Følg kampen om andreplassen på TV.</span></div> : qualified ? <div className="qualified-card"><strong>FINALIST</strong><span>Finaleplassen er sikret. Følg kampen mellom de andre lagene.</span></div> : publicState?.activeQuestionPublic?.mode === "closest" && phase === "buzzing" ? (
         <NumericAnswerPanel key={publicState.activeQuestionPublic.id} disabled={!connected || publicState.paused} submitted={!!friendSubmitted} onSubmit={answer=>send({type:"team:submit_friend_answer",roomCode,teamId,answer})}/>

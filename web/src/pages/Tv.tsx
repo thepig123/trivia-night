@@ -4,6 +4,7 @@ import ProgressiveImage from "../components/ProgressiveImage";
 import StatisticsScreen from "../components/StatisticsScreen";
 import WelcomeLobby from "../components/WelcomeLobby";
 import PauseOverlay from "../components/PauseOverlay";
+import ScreenControls from "../components/ScreenControls";
 import { useState, useRef, useEffect } from "react";
 import type { CSSProperties } from "react";
 import { useAnswerCue } from "../lib/answerCue";
@@ -60,6 +61,7 @@ export default function Tv() {
       {lastError && <div role="alert" className="error-banner">{lastError}</div>}
       <header className="tv-header">
         <h1>{publicState.lobby.title}</h1>
+        <ScreenControls fullscreen/>
         {!cue.enabled && <button className="btn ghost" style={{width:"auto"}} onClick={()=>void cue.enable()}>Aktiver lydsignal</button>}
         {cue.enabled && <label className="tv-volume">Lyd <input aria-label="Volum for spillsignaler" type="range" min="0" max="1" step="0.05" value={cue.volume} onChange={e=>cue.setVolume(Number(e.target.value))}/><span>{Math.round(cue.volume*100)}%</span></label>}
         {publicState.phase === "lobby" && <span>ROM {publicState.roomCode}</span>}

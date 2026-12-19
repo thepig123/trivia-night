@@ -669,3 +669,22 @@ Route previews never reserve or consume questions. A specific question is drawn
 and marked used only when its chosen node is activated. Questions behind unpicked
 categories therefore remain eligible for later draws. Questions reserved for other
 rounds or marked **Kun etterspill** remain outside the main-round pool.
+
+### Before the event
+
+Export the full question bank as a backup before the final deployment, then
+check the revision and question count shown in the bank header. Create the real
+room with **Start spillkveld · automatisk lagring**, not a practice room. Event
+recovery survives restarts only while the server runtime files are retained;
+use a Railway volume at `BANK_DATA_DIR` for persistence across deployments.
+
+On supported browsers, **Hold skjermen våken** on the host, team phones and TV
+requests a screen wake lock and reacquires it when returning to the tab. Browser
+and power-saving restrictions can still release or deny the request. The TV also
+has a **Fullskjerm** button. Ending the main round asks for confirmation so an
+accidental tap cannot advance the event to qualification.
+
+Rehearse with the actual TV audio and at least two team phones: buzz, wrong/right,
+pause/resume, refresh one phone, and test an image and an audio question. Use the
+separate category-test room for this. Export a fresh bank backup after any final
+question edits and finish deployments before creating the real event room.
